@@ -4,10 +4,9 @@
  * Хранит объекты в этой Google Таблице (лист «Объекты»), фото и паспорта —
  * в папке Google Диска, и передаёт паспорта ИИ Claude для разбора.
  *
- * Свойства скрипта (Настройки проекта → Свойства скрипта):
- *   ACCESS_CODE        — код доступа, который сотрудники вводят при входе (обязательно)
- *   ANTHROPIC_API_KEY  — ключ API Claude для разбора паспортов (необязательно)
- *   FOLDER_ID          — ID папки Диска для фото (создаётся сама при первой загрузке)
+ * Код доступа сотрудников и ключ ИИ задаются в админ-панели сайта (/admin/):
+ * вход по почте @alina.kz и паролю админки. Скрипт сам хранит их в свойствах:
+ *   ACCESS_CODE, ANTHROPIC_API_KEY, ADMIN_PASSWORD_HASH, ADMIN_SECRET, FOLDER_ID.
  *
  * Развёртывание: «Начать развёртывание» → «Веб-приложение»,
  * «Выполнять как: я», «Доступ: все». Ссылку /exec вставьте в config.js сайта.
@@ -27,23 +26,153 @@ function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, code: 'bad_request' }); }
   var props = PropertiesService.getScriptProperties();
-  var code = props.getProperty('ACCESS_CODE');
-  if (!code) return out_({ ok: false, code: 'setup', message: 'В свойствах скрипта не задан ACCESS_CODE' });
-  if (String(req.code || '').trim() !== String(code).trim()) return out_({ ok: false, code: 'auth' });
   try {
+    if (req.action === 'adminLogin') return out_(Object.assign({ ok: true }, adminLogin_(req)));
+    var who = auth_(req, props);
+    var admin = who.role === 'admin';
     switch (req.action) {
-      case 'ping':   return out_({ ok: true, ai: !!props.getProperty('ANTHROPIC_API_KEY') });
+      case 'ping':   return out_({ ok: true, ai: !!props.getProperty('ANTHROPIC_API_KEY'), role: who.role });
       case 'list':   return out_({ ok: true, objects: list_() });
-      case 'put':    return out_({ ok: true, object: put_(req.id, req.data) });
-      case 'del':    del_(req.id); return out_({ ok: true });
+      case 'put':
+        var o = put_(req.id, req.data);
+        if (admin) journal_(who.email, (req.id ? 'Изменил объект' : 'Добавил объект') + ' «' + (o.name || '') + '»');
+        return out_({ ok: true, object: o });
+      case 'del':
+        var name = del_(req.id);
+        if (admin) journal_(who.email, 'Удалил объект «' + (name || req.id) + '»');
+        return out_({ ok: true });
       case 'upload': return out_({ ok: true, id: upload_(req) });
       case 'file':   return out_(Object.assign({ ok: true }, file_(req.id)));
       case 'ai':     return out_({ ok: true, data: ai_(req) });
+      case 'settings':
+        if (!admin) fail_('auth');
+        return out_(Object.assign({ ok: true }, settings_()));
+      case 'saveSettings':
+        if (!admin) fail_('auth');
+        return out_(Object.assign({ ok: true }, saveSettings_(req, who.email)));
     }
     return out_({ ok: false, code: 'bad_request', message: 'Неизвестное действие' });
   } catch (err) {
     return out_({ ok: false, code: err.code || 'error', message: String(err.message || err) });
   }
+}
+
+/* ---------- доступ ---------- */
+
+// Отпечаток (SHA-256) пароля админки. Сам пароль в коде не хранится.
+// Пароль можно сменить в админке: «Настройки» → «Пароль админки».
+var ADMIN_HASH = 'd1b8637d85474782830752e337b2129f4702056dc8b31818d72a2094133a0f69';
+var ADMIN_DOMAIN = /^[^@\s]+@alina\.kz$/i;
+var TOKEN_DAYS = 14;
+
+function auth_(req, props) {
+  if (req.token) {
+    var email = verifyToken_(req.token);
+    if (!email) fail_('auth', 'Сессия админки истекла, войдите заново');
+    return { role: 'admin', email: email };
+  }
+  var code = props.getProperty('ACCESS_CODE');
+  if (!code || String(req.code || '').trim() !== String(code).trim()) fail_('auth');
+  return { role: 'staff' };
+}
+
+function sha256_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s || ''), Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+function secret_() {
+  var props = PropertiesService.getScriptProperties();
+  var s = props.getProperty('ADMIN_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('ADMIN_SECRET', s); }
+  return s;
+}
+
+function sign_(payload) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, secret_()));
+}
+
+function makeToken_(email) {
+  var payload = Utilities.base64EncodeWebSafe(email + '|' + (Date.now() + TOKEN_DAYS * 864e5), Utilities.Charset.UTF_8);
+  return payload + '.' + sign_(payload);
+}
+
+function verifyToken_(token) {
+  var parts = String(token).split('.');
+  if (parts.length !== 2 || sign_(parts[0]) !== parts[1]) return '';
+  var data = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString('UTF-8').split('|');
+  if (+data[1] < Date.now()) return '';
+  return data[0];
+}
+
+function adminLogin_(req) {
+  var email = String(req.email || '').trim().toLowerCase();
+  if (!ADMIN_DOMAIN.test(email)) fail_('bad_email', 'Войти можно только с почтой @alina.kz');
+  var cache = CacheService.getScriptCache();
+  var fails = +(cache.get('admin_fails') || 0);
+  if (fails >= 10) fail_('locked', 'Слишком много неверных попыток. Попробуйте через 15 минут');
+  var hash = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD_HASH') || ADMIN_HASH;
+  if (sha256_(req.password) !== hash) {
+    cache.put('admin_fails', String(fails + 1), 900);
+    journal_(email, 'Неверный пароль при входе');
+    fail_('bad_password', 'Неверный пароль');
+  }
+  journal_(email, 'Вход в админку');
+  return { token: makeToken_(email), email: email };
+}
+
+function settings_() {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('ANTHROPIC_API_KEY') || '';
+  var fid = props.getProperty('FOLDER_ID');
+  var res = {
+    accessCode: props.getProperty('ACCESS_CODE') || '',
+    aiKey: key ? '…' + key.slice(-4) : '',
+    sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl(),
+    folderUrl: fid ? 'https://drive.google.com/drive/folders/' + fid : '',
+    journal: []
+  };
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Журнал');
+  if (sh && sh.getLastRow() > 1) {
+    var n = Math.min(50, sh.getLastRow() - 1);
+    res.journal = sh.getRange(sh.getLastRow() - n + 1, 1, n, 3).getValues().reverse()
+      .map(function (r) { return { t: new Date(r[0]).getTime(), by: String(r[1]), w: String(r[2]) }; });
+  }
+  return res;
+}
+
+function saveSettings_(req, email) {
+  var props = PropertiesService.getScriptProperties();
+  var res = {};
+  if (req.accessCode != null) {
+    var c = String(req.accessCode).trim();
+    if (c.length < 4) fail_('bad_request', 'Код доступа — минимум 4 символа');
+    props.setProperty('ACCESS_CODE', c);
+    journal_(email, 'Сменил код доступа сотрудников');
+  }
+  if (req.aiKey != null) {
+    var k = String(req.aiKey).trim();
+    if (k) { props.setProperty('ANTHROPIC_API_KEY', k); journal_(email, 'Задал ключ ИИ'); }
+    else { props.deleteProperty('ANTHROPIC_API_KEY'); journal_(email, 'Удалил ключ ИИ'); }
+  }
+  if (req.adminPassword != null) {
+    var p = String(req.adminPassword);
+    if (p.length < 8) fail_('bad_request', 'Пароль — минимум 8 символов');
+    props.setProperty('ADMIN_PASSWORD_HASH', sha256_(p));
+    props.setProperty('ADMIN_SECRET', Utilities.getUuid() + Utilities.getUuid()); // выход со всех устройств
+    journal_(email, 'Сменил пароль админки');
+    res.token = makeToken_(email);
+  }
+  return res;
+}
+
+function journal_(email, what) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName('Журнал');
+    if (!sh) { sh = ss.insertSheet('Журнал'); sh.getRange(1, 1, 1, 3).setValues([['Когда', 'Кто', 'Что сделал']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+    sh.appendRow([new Date(), email, what]);
+  } catch (x) {}
 }
 
 function out_(o) {
@@ -137,8 +266,9 @@ function del_(id) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var sh = sheet_(), row = findRow_(sh, id);
-    if (row) sh.deleteRow(row);
+    var sh = sheet_(), row = findRow_(sh, id), name = '';
+    if (row) { name = String(sh.getRange(row, 4).getValue() || ''); sh.deleteRow(row); }
+    return name;
   } finally { lock.releaseLock(); }
 }
 
@@ -231,5 +361,6 @@ function setup() {
   sheet_();
   folder_();
   UrlFetchApp.fetch('https://api.anthropic.com', { muteHttpExceptions: true });
-  Logger.log('Готово. Теперь задайте свойства ACCESS_CODE и ANTHROPIC_API_KEY и разверните веб-приложение.');
+  CacheService.getScriptCache().remove('admin_fails');
+  Logger.log('Готово. Разверните веб-приложение и вставьте ссылку /exec в config.js сайта.');
 }

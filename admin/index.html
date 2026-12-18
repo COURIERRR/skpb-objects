@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Админ-панель — Объекты СКПБ</title>
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<script src="../config.js"></script>
+<script src="../shared.js"></script>
+<style>
+:root{color-scheme:light;--bg:#f4f7fb;--pan:#f4f7fb;--card:#fff;--ink:#1d2433;--navy:#2d3c80;--sky:#7db1e0;--skybg:#eaf2fb;--mut:#667085;--line:#e2e7ef;--red:#c0352b;--redbg:#fdeeec;--green:#1f7a4d;--greenbg:#e6f4ec}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;color:var(--navy);margin:0;line-height:1.2;font-weight:700}
+h1{font-size:24px}h2{font-size:20px}h3{font-size:16px;margin-bottom:12px}
+a{color:var(--navy)}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.mut{color:var(--mut)}.sm{font-size:13px}.red{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.alt{background:var(--skybg);border-color:var(--skybg);color:var(--navy)}
+.btn.line{background:#fff;border-color:var(--line);color:var(--navy)}
+.btn.danger{background:#fff;border-color:var(--line);color:var(--red)}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:default}
+.in{width:100%;min-height:40px;padding:8px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+textarea.in{resize:vertical;line-height:1.45}
+.in:focus{outline:none;border-color:var(--navy)}
+.lb{display:block;font-size:13px;color:var(--mut);margin:0 0 4px;font-weight:500}
+.fld{margin-bottom:12px}
+.chk{display:inline-flex;gap:8px;align-items:center;font-weight:500;cursor:pointer;min-height:40px}
+.chk input{width:18px;height:18px;accent-color:var(--navy)}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.lcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:32px;width:100%;max-width:400px}
+.lcard img{width:180px;display:block;margin-bottom:24px}
+.lcard h1{margin-bottom:6px}
+.lcard form{margin-top:22px}
+.lerr{color:var(--red);font-weight:500;min-height:22px;margin:4px 0 8px}
+
+/* layout */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:#fff;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side img{width:140px;margin:0 8px 6px}
+.side .tag{font-size:12px;font-weight:600;color:var(--mut);margin:0 8px 18px;text-transform:uppercase;letter-spacing:.06em}
+.nav{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 12px;border:0;border-radius:10px;background:none;text-align:left;font-weight:600;color:var(--mut);cursor:pointer}
+.nav:hover{background:var(--pan)}
+.nav[aria-current=page]{background:var(--skybg);color:var(--navy)}
+.nav b{margin-left:auto;font-size:12px;background:var(--redbg);color:var(--red);border-radius:8px;padding:0 7px}
+.side .me{margin-top:auto;border-top:1px solid var(--line);padding:14px 8px 0;font-size:13px}
+.side .me div{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.main{padding:24px 28px 60px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:18px}
+.top .sub{color:var(--mut);font-size:14px;margin-top:2px}
+.banner{background:#fff8e6;border:1px solid #f1dfae;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.banner.err{background:var(--redbg);border-color:#f3c9c4}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:sticky;top:0;height:auto;z-index:5;flex-direction:row;align-items:center;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line)}
+ .side img,.side .tag{display:none}
+ .nav{width:auto;flex:none}
+ .side .me{margin:0 0 0 auto;border:0;padding:0 4px;flex:none}
+ .side .me div{display:none}
+ .main{padding:16px 14px 60px}
+}
+
+/* cards & kpis */
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:1100px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font:700 28px/1.1 Montserrat,Inter,sans-serif;color:var(--navy)}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.alert b{color:var(--red)}
+button.kpi{text-align:left;cursor:pointer}
+.bars{display:grid;gap:2px}
+.brow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px;min-height:28px}
+.brow .tr{height:10px;background:var(--pan);border-radius:5px;overflow:hidden}
+.brow .tr i{display:block;height:100%;background:var(--navy);border-radius:5px}
+.brow.s .tr i{background:var(--sky)}
+.brow b{text-align:right;font-weight:600}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.feed li:last-child{border-bottom:0}
+.feed time{color:var(--mut);white-space:nowrap;margin-left:auto;font-size:13px}
+
+/* table */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters .in{width:auto;min-width:150px;flex:1 1 150px}
+.filters .q{flex:2 1 260px}
+.tbl-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:calc(100vh - 230px)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th{position:sticky;top:0;background:#fff;z-index:1;text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th[data-sort]{cursor:pointer;user-select:none}
+th[data-sort]:hover{color:var(--navy)}
+th .ar{font-size:11px;margin-left:3px}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#f8fafd}
+tbody tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.nw{white-space:nowrap}
+.th{width:44px;height:44px;border-radius:8px;background:var(--skybg) center/cover no-repeat}
+.nm{font-weight:600;color:var(--navy)}
+td.ob{min-width:220px}td.kd{min-width:130px}
+.ad{font-size:12px;color:var(--mut);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;padding:1px 8px;border-radius:7px;background:var(--skybg);color:var(--navy);font-size:12px;font-weight:600;white-space:nowrap}
+.pill.g{background:var(--pan);color:var(--mut)}
+.pill.r{background:var(--redbg);color:var(--red)}
+.pill.ok{background:var(--greenbg);color:var(--green)}
+.empty{padding:40px 16px;text-align:center;color:var(--mut)}
+.count{color:var(--mut);font-size:14px;margin-left:auto}
+
+/* drawer */
+.ov{position:fixed;inset:0;background:rgba(15,22,45,.4);z-index:20;display:flex;justify-content:flex-end}
+.dr{background:#fff;width:min(640px,100%);height:100%;overflow:auto;box-shadow:-10px 0 30px rgba(15,22,45,.15)}
+.dr-top{position:sticky;top:0;background:#fff;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dr-top .t{font-weight:600;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{margin-left:auto;width:40px;height:40px;border-radius:10px;border:0;background:var(--pan);font-size:22px;cursor:pointer;line-height:1}
+.hero{height:240px;background:var(--skybg) center/cover no-repeat;position:relative;display:flex;align-items:center;justify-content:center;color:var(--sky);font-weight:600}
+.badge{position:absolute;left:16px;bottom:16px;background:var(--navy);color:#fff;font-weight:600;border-radius:9px;padding:5px 11px;font-size:14px}
+.db{padding:18px 20px 40px}
+.kick{font-size:14px;color:var(--mut)}
+.db h2{font-size:24px;margin:4px 0 6px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.blk{margin-top:22px}
+.dl{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:6px 14px;margin:0}
+.dl dt{color:var(--mut);font-size:14px}
+.dl dd{margin:0;font-weight:500;overflow-wrap:anywhere;white-space:pre-line}
+@media(max-width:520px){.dl{grid-template-columns:minmax(0,1fr);gap:0}.dl dd{margin-bottom:8px}}
+.track{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:8px 0 4px}
+.track i{height:7px;border-radius:4px;background:var(--line)}
+.track i.on{background:var(--sky)}.track i.cur{background:var(--navy)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 16px 22px;border-left:2px solid var(--line);margin-left:6px}
+.tl li::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--navy)}
+.tl li:last-child{border-left-color:transparent}
+.tl .h{font-weight:600}.tl .m{font-size:13px;color:var(--mut)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;background:var(--pan) center/cover no-repeat;display:block}
+.ph em{position:absolute;left:6px;top:6px;font-style:normal;font-size:11px;font-weight:600;background:var(--navy);color:#fff;border-radius:6px;padding:0 6px}
+.ph .pa{position:absolute;right:4px;bottom:4px;display:flex;gap:4px}
+.ph .pa button{border:0;border-radius:7px;background:rgba(29,36,51,.75);color:#fff;font-size:12px;padding:3px 7px;cursor:pointer}
+.links{display:grid;gap:6px}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.log small{display:block;color:var(--mut);font-size:12px}
+details summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:36px;display:flex;align-items:center}
+.form .grp{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.form .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.dr-bot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:8px;justify-content:flex-end}
+
+/* settings */
+.set h3{display:flex;align-items:center;gap:8px}
+.set p{margin:0 0 10px;font-size:14px;color:var(--mut)}
+.code{font:600 20px/1.2 ui-monospace,Consolas,monospace;color:var(--navy);background:var(--pan);border-radius:10px;padding:8px 12px;display:inline-block;margin-bottom:10px;letter-spacing:.04em}
+ol.steps{margin:0;padding-left:20px;font-size:14px}
+ol.steps li{margin-bottom:6px}
+
+.modal{position:fixed;inset:0;background:rgba(15,22,45,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.mbox{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-weight:500;z-index:60;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:sp 1s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<datalist id="cities"></datalist>
+
+<section class="login" id="login" hidden>
+  <div class="lcard">
+    <img src="../logo.png" alt="Alina, группа компаний">
+    <h1>Админ-панель</h1>
+    <p class="mut" style="margin:0">База объектов канала СКПБ</p>
+    <form id="loginForm" novalidate>
+      <div class="fld"><label class="lb" for="a-email">Рабочая почта</label><input class="in" id="a-email" type="email" autocomplete="username" placeholder="имя@alina.kz"></div>
+      <div class="fld"><label class="lb" for="a-pass">Пароль</label><input class="in" id="a-pass" type="password" autocomplete="current-password"></div>
+      <div class="lerr" id="lerr" role="alert"></div>
+      <button class="btn" style="width:100%" id="loginBtn" type="submit">Войти</button>
+    </form>
+    <p class="sm mut" style="margin:18px 0 0">Приложение для сотрудников: <a href="../">открыть</a></p>
+  </div>
+</section>
+
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <img src="../logo.png" alt="Alina">
+    <div class="tag">Админ-панель СКПБ</div>
+    <button class="nav" data-sec="overview">Обзор</button>
+    <button class="nav" data-sec="objects">Объекты</button>
+    <button class="nav" data-sec="visits">Визиты</button>
+    <button class="nav" data-sec="staff">Сотрудники</button>
+    <button class="nav" data-sec="settings">Настройки</button>
+    <div class="me"><div id="meEmail"></div><button class="btn line sm" data-act="logout" style="margin-top:8px">Выйти</button></div>
+  </aside>
+  <main class="main">
+    <div class="top"><div class="grow"><h1 id="secTitle"></h1><div class="sub" id="secSub"></div></div><div class="row" id="secActs"></div></div>
+    <div id="banner"></div>
+    <div id="sec"></div>
+  </main>
+</div>
+
+<div class="ov" id="ov" hidden><div class="dr" id="dr" role="dialog" aria-modal="true"></div></div>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const {esc,LS,STAGES,KINDS,STATUS,CITIES,DAY,VISIT_DAYS,GROUPS,FIELDS,stageIdx,stageName,val,norm,fmt,numv,dt,dshort,dtt,pl,todayStr,fileSafe,isHttp,rid,err,sha256,visitsOf,lastVisit,daysSince,overdue,ago,allPhotos,REMOTE,setAuth,call,local,API,assetUrl,fileUrl,bg,errMsg}=window.SKPB;
+const ADMIN_HASH='d1b8637d85474782830752e337b2129f4702056dc8b31818d72a2094133a0f69'; // только для демо-режима без базы
+const DOMAIN=/^[^@\s]+@alina\.kz$/i;
+
+const A={me:LS.get('skpb.admin'),objs:[],ready:false,error:'',sec:'overview',
+ f:{q:'',city:'',stage:'',status:'',kind:'',staff:'',due:false},sort:{k:'updated',d:-1},
+ vf:{per:30,staff:'',city:''},sel:null,edit:false,dirty:false,form:null,settings:null};
+setAuth(()=>({token:A.me?.token||''}));
+$('#cities').innerHTML=CITIES.map(c=>`<option value="${esc(c)}">`).join('');
+
+/* ui helpers */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000)}
+function ask(msg,ok='Да',danger){return new Promise(r=>{$('#mbox').innerHTML=`<p style="margin:0 0 16px;font-size:16px">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn line" data-m="0">Отмена</button><button class="btn${danger?' danger':''}" data-m="1">${esc(ok)}</button></div>`;$('#modal').hidden=false;$('#modal').onclick=e=>{const b=e.target.closest('[data-m]');if(b||e.target.id==='modal'){$('#modal').hidden=true;r(!!b&&b.dataset.m==='1')}}})}
+const bars=(items,cls)=>{const mx=Math.max(1,...items.map(x=>x[1]));const r=items.filter(x=>x[1]);return r.length?`<div class="bars">${r.map(([l,n])=>`<div class="brow ${cls||''}"><span>${esc(l)}</span><span class="tr"><i style="width:${Math.max(3,Math.round(n/mx*100))}%"></i></span><b>${n}</b></div>`).join('')}</div>`:'<p class="mut sm">Нет данных</p>'};
+const stagePill=o=>stageIdx(o.stage)>=0?`<span class="pill">${esc(stageName(o.stage))}</span>`:'<span class="mut">—</span>';
+const statusPill=s=>s?`<span class="pill ${s==='Договор'?'ok':s==='Отказ'?'r':'g'}">${esc(s)}</span>`:'<span class="mut">—</span>';
+function authFail(e){if(e?.code!=='auth')return false;toast('Сессия истекла — войдите заново');logout();return true}
+
+/* login */
+function showLogin(){$('#app').hidden=true;$('#ov').hidden=true;$('#login').hidden=false;$('#a-email').value=A.me?.email||'';$('#lerr').textContent='';setTimeout(()=>$(A.me?.email?'#a-pass':'#a-email').focus(),0)}
+$('#loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const email=$('#a-email').value.trim().toLowerCase(),pass=$('#a-pass').value,L=$('#lerr');L.textContent='';
+ if(!DOMAIN.test(email)){L.textContent='Войти можно только с почтой @alina.kz';$('#a-email').focus();return}
+ if(!pass){L.textContent='Введите пароль';$('#a-pass').focus();return}
+ const b=$('#loginBtn');b.disabled=true;b.textContent='Проверяю…';
+ try{
+  if(REMOTE){const j=await call('adminLogin',{email,password:pass},20000,{});A.me={email:j.email,token:j.token}}
+  else{if(await sha256(pass)!==ADMIN_HASH)throw err('bad_password','Неверный пароль');A.me={email,token:'demo'}}
+  LS.set('skpb.admin',A.me);$('#a-pass').value='';enter();
+ }catch(x){L.textContent=x.message&&x.code!=='network'&&x.code!=='timeout'?x.message:errMsg(x,'Не удалось войти')}
+ finally{b.disabled=false;b.textContent='Войти'}
+});
+function logout(){A.me={email:A.me?.email||''};LS.set('skpb.admin',A.me);A.objs=[];A.ready=false;closeDrawer(true);showLogin()}
+
+function enter(){$('#login').hidden=true;$('#app').hidden=false;$('#meEmail').textContent=A.me.email;go(A.sec);load()}
+
+/* data */
+let loading=false;
+async function load(){
+ if(loading||!A.me?.token)return;loading=true;
+ try{if(!REMOTE)await local.loadFiles();A.objs=await API.list();A.ready=true;A.error=''}
+ catch(e){A.ready=true;if(authFail(e))return;A.error=errMsg(e,e.message||'Не удалось загрузить базу')}
+ finally{loading=false}
+ render();if(A.sel&&!A.edit)drawDrawer();
+}
+const upsert=o=>{const i=A.objs.findIndex(x=>x.id===o.id);if(i<0)A.objs.unshift(o);else A.objs[i]=o};
+setInterval(()=>{if(document.visibilityState==='visible'&&!A.edit)load()},60000);
+
+/* navigation */
+const TITLES={overview:'Обзор',objects:'Объекты',visits:'Визиты',staff:'Сотрудники',settings:'Настройки'};
+function go(sec){A.sec=sec;$$('.nav').forEach(b=>b.toggleAttribute('aria-current',b.dataset.sec===sec));if(sec==='settings')A.settings=null;render();window.scrollTo(0,0)}
+function render(){
+ if($('#app').hidden)return;
+ $('#secTitle').textContent=TITLES[A.sec];
+ const due=A.objs.filter(overdue).length;
+ const nb=$('.nav[data-sec="objects"]');nb.innerHTML='Объекты'+(due?`<b title="Требуют визита">${due}</b>`:'');
+ $('#banner').innerHTML=(!REMOTE?`<div class="banner">Демо-режим: Google Таблица ещё не подключена, поэтому здесь видны только объекты, внесённые в этом браузере. Как подключить — в разделе «Настройки».</div>`:'')+(A.error?`<div class="banner err">${esc(A.error)}</div>`:'');
+ $('#secActs').innerHTML='';$('#secSub').textContent='';
+ if(!A.ready){$('#sec').innerHTML='<div class="empty"><span class="spin"></span> Загружаю базу…</div>';return}
+ ({overview:rOverview,objects:rObjects,visits:rVisits,staff:rStaff,settings:rSettings})[A.sec]();
+}
+
+/* overview */
+function rOverview(){
+ const objs=A.objs,from=Date.now()-30*DAY;
+ const newN=objs.filter(o=>(o.createdAt||0)>=from).length;
+ const vis=objs.reduce((n,o)=>n+visitsOf(o).filter(v=>!v.first&&(v.t||0)>=from).length,0);
+ const due=objs.filter(overdue).length;
+ const staff=new Set(objs.flatMap(o=>[o.createdBy,...visitsOf(o).filter(v=>(v.t||0)>=from).map(v=>v.by)]).filter(Boolean)).size;
+ const cities=[...new Set(objs.map(o=>o.city).filter(val))];
+ const feed=objs.flatMap(o=>(o.log||[]).map(l=>({...l,o}))).sort((a,b)=>b.t-a.t).slice(0,14);
+ $('#secSub').textContent='Вся база канала СКПБ · обновляется раз в минуту';
+ $('#secActs').innerHTML=`<button class="btn line" data-act="reload">Обновить</button><button class="btn" data-act="xls">Скачать Excel</button>`;
+ $('#sec').innerHTML=`<div class="kpis">
+  <button class="kpi" data-goto="objects"><b>${objs.length}</b><span>объектов в базе</span></button>
+  <div class="kpi"><b>${newN}</b><span>новых за 30 дней</span></div>
+  <button class="kpi" data-goto="visits"><b>${vis}</b><span>повторных визитов за 30 дней</span></button>
+  <button class="kpi alert" data-goto="due"><b>${due}</b><span>без визита ${VISIT_DAYS}+ дней</span></button>
+  <button class="kpi" data-goto="staff"><b>${staff}</b><span>активных сотрудников</span></button></div>
+ <div class="grid2">
+  <div class="card"><h3>Стадии строительства</h3>${bars(STAGES.map(([k,l])=>[l,objs.filter(o=>o.stage===k).length]))}</div>
+  <div class="card"><h3>Воронка СКПБ</h3>${bars(STATUS.map(s=>[s,objs.filter(o=>o.status===s).length]).concat([['Без статуса',objs.filter(o=>!o.status).length]]),'s')}</div>
+  <div class="card"><h3>Города</h3>${bars(cities.map(c=>[c,objs.filter(o=>o.city===c).length]).sort((a,b)=>b[1]-a[1]).slice(0,12))}</div>
+  <div class="card"><h3>Последние действия</h3>${feed.length?`<ul class="feed">${feed.map(l=>`<li data-open="${esc(l.o.id)}"><span><b>${esc(l.by||'—')}</b> · ${esc(l.w)} · <span class="mut">${esc(l.o.name||'')}</span></span><time>${esc(dtt(l.t))}</time></li>`).join('')}</ul>`:'<p class="mut sm">Пока ничего не происходило.</p>'}</div>
+ </div>`;
+}
+
+/* objects */
+function filtered(){const f=A.f,q=norm(f.q);let a=A.objs;
+ if(f.city)a=a.filter(o=>norm(o.city)===norm(f.city));
+ if(f.stage)a=a.filter(o=>o.stage===f.stage);
+ if(f.status)a=a.filter(o=>f.status==='-'?!o.status:o.status===f.status);
+ if(f.kind)a=a.filter(o=>o.kind===f.kind);
+ if(f.staff)a=a.filter(o=>o.createdBy===f.staff||visitsOf(o).some(v=>v.by===f.staff));
+ if(f.due)a=a.filter(overdue);
+ if(q)a=a.filter(o=>norm([o.name,o.address,o.developer,o.general,o.designer,o.city,o.contactName,o.notes].join(' ')).includes(q));
+ const k=A.sort.k,d=A.sort.d;
+ const key={name:o=>norm(o.name),city:o=>norm(o.city),kind:o=>o.kind||'',stage:o=>stageIdx(o.stage),status:o=>STATUS.indexOf(o.status),developer:o=>norm(o.developer),area:o=>+numv(o.areaTotal)||0,by:o=>norm(o.createdBy),last:o=>lastVisit(o),updated:o=>o.updatedAt||0}[k];
+ return a.slice().sort((x,y)=>{const p=key(x),r=key(y);return (p>r?1:p<r?-1:0)*d});
+}
+const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+const staffNames=()=>[...new Set(A.objs.flatMap(o=>[o.createdBy,...visitsOf(o).map(v=>v.by)]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+function rObjects(){
+ const f=A.f,cities=[...new Set(A.objs.map(o=>o.city).filter(val))].sort((a,b)=>a.localeCompare(b,'ru'));
+ $('#secActs').innerHTML=`<button class="btn line" data-act="reload">Обновить</button><button class="btn line" data-act="xls">Excel</button><button class="btn" data-act="new">+ Объект</button>`;
+ $('#sec').innerHTML=`<div class="filters">
+  <input class="in q" id="fq" type="search" placeholder="Поиск: название, адрес, застройщик, контакт" value="${esc(f.q)}">
+  <select class="in" data-f="city">${opt('','Все города',f.city)}${cities.map(c=>opt(c,c,f.city)).join('')}</select>
+  <select class="in" data-f="stage">${opt('','Все стадии',f.stage)}${STAGES.map(([k,l])=>opt(k,l,f.stage)).join('')}</select>
+  <select class="in" data-f="status">${opt('','Все статусы',f.status)}${STATUS.map(s=>opt(s,s,f.status)).join('')}${opt('-','Без статуса',f.status)}</select>
+  <select class="in" data-f="kind">${opt('','Все типы',f.kind)}${KINDS.map(k=>opt(k,k,f.kind)).join('')}</select>
+  <select class="in" data-f="staff">${opt('','Все сотрудники',f.staff)}${staffNames().map(s=>opt(s,s,f.staff)).join('')}</select>
+  <label class="chk"><input type="checkbox" id="fdue"${f.due?' checked':''}> Требуют визита</label>
+  <button class="btn line sm" data-act="reset">Сбросить</button><span class="count" id="cnt"></span></div>
+ <div class="tbl-wrap" id="tbl"></div>`;
+ drawTable();
+}
+function drawTable(){
+ const a=filtered(),s=A.sort;
+ $('#cnt').textContent=a.length+' из '+A.objs.length;
+ const th=(k,l,c='')=>`<th data-sort="${k}" class="${c}">${l}${s.k===k?`<span class="ar">${s.d>0?'▲':'▼'}</span>`:''}</th>`;
+ if(!A.objs.length){$('#tbl').innerHTML='<div class="empty">В базе пока нет объектов. Сотрудники добавляют их в приложении, или нажмите «+ Объект».</div>';return}
+ if(!a.length){$('#tbl').innerHTML='<div class="empty">Ничего не найдено. Измените поиск или фильтры.</div>';return}
+ $('#tbl').innerHTML=`<table><thead><tr><th></th>${th('name','Объект')}${th('city','Город')}${th('kind','Тип')}${th('stage','Стадия')}${th('status','Статус')}${th('developer','Застройщик')}${th('area','Площадь, м²','n')}${th('by','Внёс')}${th('last','Визит')}${th('updated','Изменён')}</tr></thead><tbody>${a.map(o=>{const p=o.photos?.[0],lv=lastVisit(o),od=overdue(o);
+  return `<tr data-open="${esc(o.id)}"><td><div class="th"${p?` style="background-image:${bg(p,200)}"`:''}></div></td><td class="ob"><div class="nm">${esc(o.name||'Без названия')}</div><div class="ad">${esc(o.address||'')}</div></td><td class="nw">${esc(o.city||'—')}</td><td class="kd">${esc(o.kind||'—')}</td><td>${stagePill(o)}${o.frozen?' <span class="pill r">стоит</span>':''}</td><td>${statusPill(o.status)}</td><td>${esc(o.developer||'—')}</td><td class="n">${esc(fmt(o.areaTotal))||'—'}</td><td class="nw">${esc(o.createdBy||'—')}</td><td class="nw"><span class="pill ${od?'r':'g'}">${esc(ago(lv))}</span></td><td class="nw mut">${esc(dshort(o.updatedAt))}</td></tr>`}).join('')}</tbody></table>`;
+}
+
+/* visits */
+function allVisits(){return A.objs.flatMap(o=>visitsOf(o).map(v=>({...v,o})))}
+function rVisits(){
+ const f=A.vf,from=f.per?Date.now()-f.per*DAY:0;
+ let a=allVisits().filter(v=>(v.t||0)>=from);
+ if(f.staff)a=a.filter(v=>v.by===f.staff);
+ if(f.city)a=a.filter(v=>norm(v.o.city)===norm(f.city));
+ a.sort((x,y)=>(y.t||0)-(x.t||0));
+ const cities=[...new Set(A.objs.map(o=>o.city).filter(val))].sort((x,y)=>x.localeCompare(y,'ru'));
+ $('#secSub').textContent='Первичные выезды и повторные визиты сотрудников';
+ $('#secActs').innerHTML=`<button class="btn line" data-act="reload">Обновить</button><button class="btn" data-act="xls">Excel</button>`;
+ $('#sec').innerHTML=`<div class="filters">
+  <select class="in" data-vf="per">${[[7,'За 7 дней'],[30,'За 30 дней'],[90,'За 90 дней'],[0,'За всё время']].map(([v,l])=>opt(String(v),l,String(f.per))).join('')}</select>
+  <select class="in" data-vf="staff">${opt('','Все сотрудники',f.staff)}${staffNames().map(s=>opt(s,s,f.staff)).join('')}</select>
+  <select class="in" data-vf="city">${opt('','Все города',f.city)}${cities.map(c=>opt(c,c,f.city)).join('')}</select>
+  <span class="count">${a.length} ${pl(a.length,['визит','визита','визитов'])}</span></div>
+ <div class="tbl-wrap">${a.length?`<table><thead><tr><th>Дата</th><th>Объект</th><th>Город</th><th>Сотрудник</th><th>Вид</th><th>Стадия</th><th>Комментарий</th><th class="n">Фото</th></tr></thead><tbody>${a.map(v=>`<tr data-open="${esc(v.o.id)}"><td class="nw">${esc(dshort(v.t))}</td><td class="nm">${esc(v.o.name||'—')}</td><td class="nw">${esc(v.o.city||'—')}</td><td class="nw">${esc(v.by||'—')}</td><td>${v.first?'<span class="pill g">Первичный</span>':'<span class="pill">Повторный</span>'}</td><td>${esc(stageName(v.stage))}</td><td>${esc(v.note||'')}</td><td class="n">${(v.photos||[]).length||''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">За этот период визитов нет.</div>'}</div>`;
+}
+
+/* staff */
+function staffStats(){const from=Date.now()-30*DAY,m=new Map(),g=n=>{if(!m.has(n))m.set(n,{n,all:0,added:0,visits:0,last:0,cities:new Set()});return m.get(n)};
+ A.objs.forEach(o=>{if(o.createdBy){const s=g(o.createdBy);s.all++;if((o.createdAt||0)>=from)s.added++;s.last=Math.max(s.last,o.createdAt||0);if(o.city)s.cities.add(o.city)}
+  visitsOf(o).forEach(v=>{if(!v.by)return;const s=g(v.by);if(!v.first&&(v.t||0)>=from)s.visits++;s.last=Math.max(s.last,v.t||0);if(o.city)s.cities.add(o.city)})});
+ return [...m.values()].sort((a,b)=>b.last-a.last)}
+function rStaff(){
+ const st=staffStats();
+ $('#secSub').textContent='Кто вносит объекты и ездит на визиты. Нажмите на сотрудника, чтобы увидеть его объекты';
+ $('#sec').innerHTML=`<div class="tbl-wrap">${st.length?`<table><thead><tr><th>Сотрудник</th><th>Города</th><th class="n">Объектов внёс</th><th class="n">Новых за 30 дн.</th><th class="n">Визитов за 30 дн.</th><th class="n">Последняя активность</th></tr></thead><tbody>${st.map(s=>{const d=daysSince(s.last);return `<tr data-staff="${esc(s.n)}"><td class="nm">${esc(s.n)}</td><td>${esc([...s.cities].join(', '))}</td><td class="n">${s.all}</td><td class="n">${s.added}</td><td class="n">${s.visits}</td><td class="n"><span class="pill ${d!=null&&d>14?'r':'g'}">${esc(ago(s.last))}</span></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Сотрудники ещё ничего не внесли.</div>'}</div>
+ <p class="mut sm" style="margin-top:12px">Сотрудники входят в приложение по ФИО и общему коду доступа. Код меняется в «Настройках».</p>`;
+}
+
+/* settings */
+async function rSettings(){
+ const appUrl=new URL('../',location.href).href;
+ if(!REMOTE){$('#sec').innerHTML=`<div class="grid2"><div class="card set"><h3>Подключение общей базы</h3><p>Сейчас Google Таблица не подключена. Чтобы все сотрудники работали в одной базе:</p><ol class="steps">
+  <li>Создайте Google Таблицу → «Расширения» → «Apps Script».</li><li>Вставьте код из файла <a href="https://github.com/COURIERRR/skpb-objects/blob/main/apps-script/Code.gs" target="_blank" rel="noopener">apps-script/Code.gs</a>, сохраните, запустите функцию <b>setup</b> и разрешите доступы.</li>
+  <li>«Начать развёртывание» → «Веб-приложение», «Выполнять как: я», «Доступ: все». Скопируйте ссылку /exec.</li><li>Вставьте её в файл <b>config.js</b> на GitHub.</li><li>Войдите сюда снова и задайте код доступа сотрудников и ключ ИИ.</li></ol></div>
+  <div class="card set"><h3>Ссылки</h3><p>Приложение для сотрудников:</p><div class="code" style="font-size:14px">${esc(appUrl)}</div></div></div>`;return}
+ if(!A.settings){$('#sec').innerHTML='<div class="empty"><span class="spin"></span> Загружаю настройки…</div>';
+  try{A.settings=await call('settings')}catch(e){if(authFail(e))return;$('#sec').innerHTML=`<div class="banner err">${esc(errMsg(e,e.message||'Не удалось загрузить настройки'))}</div>`;return}
+  if(A.sec!=='settings')return}
+ const s=A.settings;
+ $('#sec').innerHTML=`<div class="grid2">
+ <div class="card set"><h3>Код доступа сотрудников</h3>
+  <p>Сотрудники вводят его при входе в приложение вместе с ФИО и городом.</p>
+  ${s.accessCode?`<div class="code">${esc(s.accessCode)}</div>`:'<p class="red" style="font-weight:600">Код не задан — сотрудники пока не могут войти.</p>'}
+  <div class="row"><input class="in grow" id="s-code" placeholder="Новый код, минимум 4 символа" autocomplete="off"><button class="btn" data-act="saveCode">Сохранить</button></div>
+  <p class="sm" style="margin-top:8px">После смены кода сотрудникам нужно войти заново с новым кодом.</p></div>
+ <div class="card set"><h3>ИИ для разбора паспортов ${s.aiKey?'<span class="pill ok">подключён</span>':'<span class="pill r">не подключён</span>'}</h3>
+  <p>${s.aiKey?`Ключ API Claude задан (заканчивается на ${esc(s.aiKey)}). Сотрудники видят кнопку «Заполнить поля».`:'Без ключа сотрудники заполняют поля вручную. Ключ создаётся на platform.claude.com → API Keys; оплата идёт с баланса этого аккаунта.'}</p>
+  <div class="row"><input class="in grow" id="s-key" type="password" placeholder="Ключ sk-ant-…" autocomplete="off"><button class="btn" data-act="saveKey">Сохранить</button></div>
+  ${s.aiKey?'<button class="btn danger sm" data-act="delKey" style="margin-top:8px">Отключить ИИ</button>':''}</div>
+ <div class="card set"><h3>Пароль админки</h3><p>Войти могут все с почтой @alina.kz, кто знает пароль. После смены пароля все остальные сессии завершатся.</p>
+  <div class="fld"><input class="in" id="s-p1" type="password" placeholder="Новый пароль, минимум 8 символов" autocomplete="new-password"></div>
+  <div class="row"><input class="in grow" id="s-p2" type="password" placeholder="Повторите пароль" autocomplete="new-password"><button class="btn" data-act="savePass">Сменить</button></div></div>
+ <div class="card set"><h3>Где хранятся данные</h3><p>Объекты — в Google Таблице (лист «Объекты»), действия админов — на листе «Журнал». Фото и паспорта — в папке Google Диска.</p>
+  <div class="row"><a class="btn line" href="${esc(s.sheetUrl)}" target="_blank" rel="noopener">Google Таблица</a>${s.folderUrl?`<a class="btn line" href="${esc(s.folderUrl)}" target="_blank" rel="noopener">Папка с фото</a>`:''}<a class="btn line" href="../" target="_blank" rel="noopener">Приложение сотрудников</a></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h3>Журнал действий в админке</h3>${s.journal.length?`<ul class="feed">${s.journal.map(j=>`<li style="cursor:default"><span><b>${esc(j.by)}</b> · ${esc(j.w)}</span><time>${esc(dtt(j.t))}</time></li>`).join('')}</ul>`:'<p class="mut sm">Пока пусто.</p>'}</div>`;
+}
+async function saveSettings(body,okMsg){
+ try{const j=await call('saveSettings',body);if(j.token){A.me.token=j.token;LS.set('skpb.admin',A.me)}A.settings=null;toast(okMsg);rSettings()}
+ catch(e){if(!authFail(e))toast(e.message||errMsg(e,'Не удалось сохранить'))}
+}
+
+/* drawer: view */
+function openDrawer(id){A.sel=id;A.edit=false;$('#ov').hidden=false;document.body.style.overflow='hidden';drawDrawer()}
+async function closeDrawer(force){if(!force&&A.edit&&A.dirty&&!await ask('Закрыть без сохранения изменений?','Закрыть'))return;A.sel=null;A.edit=false;A.dirty=false;$('#ov').hidden=true;document.body.style.overflow=''}
+function dlist(o,rows){const r=rows.filter(([k])=>val(o[k]));return r.length?`<dl class="dl">${r.map(([k,l,f])=>`<dt>${esc(l)}</dt><dd>${f?f(o[k]):esc(o[k])}</dd>`).join('')}</dl>`:''}
+function drawDrawer(){
+ if(A.edit){drawForm();return}
+ const o=A.objs.find(x=>x.id===A.sel);
+ if(!o){$('#dr').innerHTML='<div class="dr-top"><span class="t">Объект</span><button class="x" data-act="close" aria-label="Закрыть">×</button></div><div class="empty">Объект не найден — возможно, его удалили.</div>';return}
+ const si=stageIdx(o.stage),p=o.photos?.[0],lv=lastVisit(o);
+ const groups=GROUPS.filter(g=>g[1]&&g[0]!=='Основное').map(([t,fs])=>{const h=dlist(o,fs.map(([k,l,ty])=>[k,l,k==='site'&&isHttp(o.site)?v=>`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:ty==='num'?v=>esc(fmt(v)):ty==='date'?v=>esc(dt(new Date(v+'T12:00').getTime())):null]));return h?`<div class="blk"><h3>${esc(t)}</h3>${h}</div>`:''}).join('');
+ const own=new Set(o.photos||[]),photos=allPhotos(o);
+ $('#dr').innerHTML=`<div class="dr-top"><span class="t">${esc(o.name||'Объект')}</span><button class="x" data-act="close" aria-label="Закрыть">×</button></div>
+ <div class="hero"${p?` style="background-image:${bg(p)}"`:''}>${p?'':'Фото пока нет'}${si>=0?`<div class="badge">Этап: ${esc(STAGES[si][1])}</div>`:''}</div>
+ <div class="db">
+  <div class="kick">${esc([o.kind,o.cls&&o.cls!=='Не применимо'?o.cls:''].filter(Boolean).join(' · ')||'Объект')}</div>
+  <h2>${esc(o.name||'Без названия')}</h2>
+  <div>${esc([o.city,o.address].filter(val).join(', '))}${o.city||o.address?` · <a href="https://yandex.ru/maps/?text=${encodeURIComponent([o.city,o.address].filter(Boolean).join(', '))}" target="_blank" rel="noopener">на карте</a>`:''}</div>
+  <div class="acts"><button class="btn" data-act="edit">Редактировать</button><button class="btn danger" data-act="del">Удалить</button></div>
+  <div class="blk"><div class="row" style="justify-content:space-between"><b>${si>=0?esc(STAGES[si][1]):'Стадия не указана'}</b><span class="mut sm">${si>=0?(si+1)+' из '+STAGES.length:''}</span></div>
+   <div class="track">${STAGES.map((x,i)=>`<i class="${i<si?'on':i===si?'cur':''}"></i>`).join('')}</div>
+   ${o.frozen?'<p class="red" style="margin:6px 0 0;font-weight:600">Стройка приостановлена</p>':''}${val(o.stageNote)?`<p style="margin:6px 0 0">${esc(o.stageNote)}</p>`:''}
+   <p class="${overdue(o)?'red':'mut'}" style="margin:6px 0 0">Последний визит: ${esc(dt(lv))} · ${esc(ago(lv))}</p></div>
+  ${val(o.summary)?`<p style="font-size:16px;margin:16px 0 0">${esc(o.summary)}</p>`:''}
+  ${groups}
+  <div class="blk"><h3>Хроника визитов</h3><ol class="tl">${visitsOf(o).slice().reverse().map(v=>`<li><div class="h">${esc(dt(v.t))} · ${esc(stageName(v.stage))}</div><div class="m">${v.first?'Первичный выезд · ':''}${esc(v.by||'')}</div>${val(v.note)?`<div>${esc(v.note)}</div>`:''}</li>`).join('')}</ol></div>
+  ${photos.length?`<div class="blk"><h3>Фото · ${photos.length}</h3><div class="gal">${photos.map(id=>`<div class="ph" style="background-image:${bg(id,400)}">${id===p?'<em>Обложка</em>':''}<div class="pa"><button data-ph="open" data-id="${esc(id)}">Открыть</button>${id!==p?`<button data-ph="cover" data-id="${esc(id)}">Обложка</button>`:''}${own.has(id)?`<button data-ph="rm" data-id="${esc(id)}" aria-label="Убрать фото">✕</button>`:''}</div></div>`).join('')}</div></div>`:''}
+  ${(o.passport||[]).length?`<div class="blk"><h3>Документы</h3><div class="links">${o.passport.map(d=>`<a class="btn line" style="justify-content:flex-start" href="${esc(fileUrl(d.id))}" target="_blank" rel="noopener">${esc(d.name||'Документ')}</a>`).join('')}</div></div>`:''}
+  ${(o.log||[]).length?`<details class="blk"><summary>История изменений</summary><ul class="log">${o.log.slice().reverse().map(l=>`<li>${esc(l.w)}<small>${esc(l.by||'')} · ${esc(dtt(l.t))}</small></li>`).join('')}</ul></details>`:''}
+  <p class="mut sm" style="margin-top:22px">Внёс: ${esc(o.createdBy||'—')}, ${esc(dt(o.createdAt))}${o.updatedAt?` · изменил: ${esc(o.updatedBy||'—')}, ${esc(dtt(o.updatedAt))}`:''}</p>
+ </div>`;
+ $('#dr').scrollTop=0;
+}
+async function photoAct(act,id){
+ const o=A.objs.find(x=>x.id===A.sel);if(!o)return;
+ if(act==='open'){window.open(fileUrl(id),'_blank','noopener');return}
+ let photos=[...(o.photos||[])],w;
+ if(act==='cover'){photos=[id,...photos.filter(x=>x!==id)];w='Сменена обложка'}
+ else{if(!await ask('Убрать это фото из карточки объекта?','Убрать',true))return;photos=photos.filter(x=>x!==id);w='Удалено фото'}
+ await putObj(o.id,{photos,updatedAt:Date.now(),updatedBy:A.me.email,log:[...(o.log||[]),{t:Date.now(),by:A.me.email,w:w+' (админка)'}].slice(-60)},'Сохранено');
+}
+async function putObj(id,data,msg){
+ try{const o=await API.put(id,data);upsert(o);if(msg)toast(msg);render();if(A.sel&&!A.edit)drawDrawer();return o}
+ catch(e){if(!authFail(e))toast(errMsg(e,e.message||'Не удалось сохранить'));return null}
+}
+async function delObj(){
+ const o=A.objs.find(x=>x.id===A.sel);if(!o)return;
+ if(!await ask(`Удалить «${o.name||'объект'}» вместе с хроникой визитов? Это нельзя отменить.`,'Удалить',true))return;
+ try{await API.del(o.id);A.objs=A.objs.filter(x=>x.id!==o.id);closeDrawer(true);toast('Объект удалён');render()}
+ catch(e){if(!authFail(e))toast(errMsg(e,'Не удалось удалить'))}
+}
+
+/* drawer: edit */
+function fieldHTML([k,l,t,o={}],d){const id='e-'+k,v=d[k]??'';let c;
+ if(t==='select'){const opts=o.opts.includes(v)||!v?o.opts:[v,...o.opts];c=`<select class="in" id="${id}"><option value="">—</option>${opts.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+ else if(t==='area')c=`<textarea class="in" id="${id}" rows="${o.rows||3}" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea>`;
+ else c=`<input class="in" id="${id}" type="${t==='num'||t==='city'?'text':t}"${t==='num'?' inputmode="decimal"':''}${t==='city'?' list="cities"':''} placeholder="${esc(o.ph||'')}" value="${esc(v)}">`;
+ return `<div class="fld"><label class="lb" for="${id}">${esc(l)}${o.req?' *':''}</label>${c}</div>`}
+function startEdit(id){
+ const o=id?A.objs.find(x=>x.id===id):null;
+ A.sel=o?o.id:null;A.edit=true;A.dirty=false;
+ A.form={id:o?.id||null,photos:[...(o?.photos||[])],passport:[...(o?.passport||[])],busy:0};
+ $('#ov').hidden=false;document.body.style.overflow='hidden';drawForm(o||{status:'Новый'});
+}
+function drawForm(d){
+ d=d||A.objs.find(x=>x.id===A.form.id)||{};
+ const F=A.form;
+ $('#dr').innerHTML=`<div class="dr-top"><span class="t">${F.id?'Редактирование':'Новый объект'}</span><button class="x" data-act="close" aria-label="Закрыть">×</button></div>
+ <div class="db form" id="eform">${GROUPS.map(g=>g[0]==='STAGE'
+  ?`<div class="grp"><h3>Стадия строительства</h3><div class="fld"><label class="lb" for="e-stage">Стадия</label><select class="in" id="e-stage"><option value="">— не указана</option>${STAGES.map(([k,l])=>`<option value="${k}"${d.stage===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div>${fieldHTML(['stageNote','Что сейчас на площадке','area',{rows:2}],d)}<label class="chk"><input type="checkbox" id="e-frozen"${d.frozen?' checked':''}> Стройка приостановлена</label></div>`
+  :`<div class="grp"><h3>${esc(g[0])}</h3><div class="${g[2]||''}">${g[1].map(f=>fieldHTML(f,d)).join('')}</div></div>`).join('')}
+  <div class="grp"><h3>Фото и документы</h3>
+   <div class="gal" id="egal">${F.photos.map((id,i)=>`<div class="ph" style="background-image:${bg(id,400)}">${i===0?'<em>Обложка</em>':''}<div class="pa">${i?`<button type="button" data-ep="cover" data-i="${i}">Обложка</button>`:''}<button type="button" data-ep="rm" data-i="${i}" aria-label="Убрать фото">✕</button></div></div>`).join('')}</div>
+   <div class="links" style="margin-top:10px">${F.passport.map((p,i)=>`<div class="row"><span class="grow">${esc(p.name||'Документ')}</span><button type="button" class="btn danger sm" data-ed="${i}">Убрать</button></div>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><label class="btn alt" for="ePh">Добавить фото</label><input id="ePh" type="file" accept="image/*" multiple hidden><label class="btn alt" for="eDoc">Прикрепить документ</label><input id="eDoc" type="file" accept=".pdf,.docx,.doc,.xlsx,.txt,image/*" multiple hidden>${F.busy?'<span class="spin"></span> <span class="mut sm">загружаю…</span>':''}</div>
+  </div>
+ </div>
+ <div class="dr-bot"><button class="btn line" data-act="cancelEdit">Отмена</button><button class="btn" data-act="saveEdit" id="saveBtn">Сохранить</button></div>`;
+}
+function collect(){const d={};FIELDS.forEach(([k])=>{const el=$('#e-'+k);if(el)d[k]=el.value.trim()});d.stageNote=$('#e-stageNote').value.trim();d.stage=$('#e-stage').value;d.frozen=$('#e-frozen').checked;return d}
+function keepForm(){const d=collect();drawForm({...d})}
+function shrink(file,max=1600,q=.82){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('img')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
+async function addFiles(files,kind){
+ const F=A.form;F.busy++;A.dirty=true;keepForm();
+ for(const f of files){
+  try{if(kind==='ph'){F.photos.push(await API.upload(await shrink(f),'фото '+todayStr()+'.jpg'))}
+   else{if(f.size>30e6){toast('Файл больше 30 МБ');continue}F.passport.push({id:await API.upload(f,f.name),name:f.name,type:f.type||''})}}
+  catch(e){if(!authFail(e))toast(errMsg(e,'Файл не загрузился'))}
+ }
+ F.busy--;if(A.edit)keepForm();
+}
+async function saveEdit(){
+ const F=A.form,d=collect();
+ if(!d.name){toast('Укажите название объекта');$('#e-name').focus();return}
+ if(!d.city){toast('Укажите город');$('#e-city').focus();return}
+ if(F.busy){toast('Дождитесь загрузки файлов');return}
+ const old=F.id?A.objs.find(o=>o.id===F.id):null,now=Date.now(),by=A.me.email,log=[...(old?.log||[])];
+ if(!old)log.push({t:now,by,w:'Объект добавлен в админке'+(d.stage?' · стадия: '+stageName(d.stage):'')});
+ else if((old.stage||'')!==d.stage)log.push({t:now,by,w:'Стадия: '+stageName(old.stage)+' → '+stageName(d.stage)+' (админка)'});
+ else log.push({t:now,by,w:'Данные изменены в админке'});
+ const doc={...d,photos:F.photos,passport:F.passport,updatedAt:now,updatedBy:by,log:log.slice(-60)};
+ if(!old)Object.assign(doc,{createdAt:now,createdBy:by,visits:[],lastVisitAt:0});
+ const b=$('#saveBtn');b.disabled=true;b.textContent='Сохраняю…';
+ const o=await putObj(old?old.id:null,doc,old?'Изменения сохранены':'Объект добавлен');
+ if(o){A.edit=false;A.dirty=false;A.sel=o.id;drawDrawer()}else{b.disabled=false;b.textContent='Сохранить'}
+}
+
+/* excel */
+let xlsxP;
+async function exportXlsx(){
+ const objs=A.sec==='objects'?filtered():A.objs;
+ if(!objs.length){toast('Нет объектов для выгрузки');return}
+ toast('Готовлю Excel…');
+ try{
+  xlsxP=xlsxP||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no(new Error('не загрузилась библиотека'))};document.head.append(s)});
+  await xlsxP;const X=window.XLSX;
+  const rows=objs.map(o=>{const lv=lastVisit(o);return {'Название':o.name||'','Тип':o.kind||'','Класс':o.cls||'','Город':o.city||'','Адрес':o.address||'','Стадия':stageName(o.stage),'Приостановлен':o.frozen?'да':'','Что на площадке':o.stageNote||'','Общая площадь, м²':numv(o.areaTotal),'Участок, га':numv(o.areaLand),'Этажность':numv(o.floors),'Корпусов':numv(o.buildings),'Квартир':numv(o.flats),'Машино-мест':numv(o.parking),'Жилая, м²':numv(o.areaLiving),'Коммерция, м²':numv(o.areaCommercial),'Застройщик':o.developer||'','Генподрядчик':o.general||'','Проектировщик':o.designer||'','Техзаказчик, инвестор':o.customer||'','Разрешение':o.permit||'','Кадастровый номер':o.cadastral||'','Начало':o.startDate||'','Плановый ввод':o.endDate||'','Сайт':o.site||'','Контакт':o.contactName||'','Должность':o.contactRole||'','Телефон':o.contactPhone||'','Почта':o.contactEmail||'','Коротко':o.summary||'','Описание':o.description||'','Статус СКПБ':o.status||'','Потенциал':o.potential||'','Следующий шаг':o.nextStep||'','Дата шага':o.nextDate?dshort(new Date(o.nextDate+'T12:00').getTime()):'','Заметки':o.notes||'','Визитов':visitsOf(o).length,'Последний визит':dshort(lv),'Дней без визита':daysSince(lv)??'','Фото':allPhotos(o).length,'Внёс':o.createdBy||'','Добавлен':dshort(o.createdAt),'Изменён':dshort(o.updatedAt),'Кто изменил':o.updatedBy||''}});
+  const vis=objs.flatMap(o=>visitsOf(o).map(v=>({'Дата':dshort(v.t),'Объект':o.name||'','Город':o.city||'','Сотрудник':v.by||'','Вид':v.first?'Первичный':'Повторный','Стадия':stageName(v.stage),'Комментарий':v.note||'','Фото':(v.photos||[]).length,_t:v.t||0}))).sort((a,b)=>b._t-a._t).map(({_t,...r})=>r);
+  const staff=staffStats().map(s=>({'Сотрудник':s.n,'Города':[...s.cities].join(', '),'Объектов внёс':s.all,'Новых за 30 дней':s.added,'Визитов за 30 дней':s.visits,'Последняя активность':dshort(s.last)}));
+  const wb=X.utils.book_new();
+  const add=(data,name)=>{const ws=X.utils.json_to_sheet(data.length?data:[{'Нет данных':''}]);const keys=Object.keys(data[0]||{});ws['!cols']=keys.map(k=>({wch:Math.min(45,Math.max(10,k.length+2,...data.slice(0,200).map(r=>String(r[k]??'').length)))}));X.utils.book_append_sheet(wb,ws,name)};
+  add(rows,'Объекты');add(vis,'Визиты');add(staff,'Сотрудники');
+  const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+  const u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');
+  a.href=u;a.download='База СКПБ '+todayStr()+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  toast('Excel скачан');
+ }catch(e){toast('Не удалось собрать Excel: '+(e?.message||'ошибка'))}
+}
+
+/* events */
+document.addEventListener('click',e=>{
+ const t=e.target;let b;
+ if(b=t.closest('.nav')){go(b.dataset.sec);return}
+ if(b=t.closest('[data-goto]')){const g=b.dataset.goto;if(g==='due'){A.f={q:'',city:'',stage:'',status:'',kind:'',staff:'',due:true};go('objects')}else go(g);return}
+ if(b=t.closest('[data-sort]')){const k=b.dataset.sort;A.sort=A.sort.k===k?{k,d:-A.sort.d}:{k,d:['last','updated','area'].includes(k)?-1:1};drawTable();return}
+ if(b=t.closest('[data-staff]')){A.f={q:'',city:'',stage:'',status:'',kind:'',staff:b.dataset.staff,due:false};go('objects');return}
+ if(b=t.closest('[data-ph]')){photoAct(b.dataset.ph,b.dataset.id);return}
+ if(b=t.closest('[data-ep]')){const F=A.form,i=+b.dataset.i;if(b.dataset.ep==='cover')F.photos.unshift(...F.photos.splice(i,1));else F.photos.splice(i,1);A.dirty=true;keepForm();return}
+ if(b=t.closest('[data-ed]')){A.form.passport.splice(+b.dataset.ed,1);A.dirty=true;keepForm();return}
+ if(b=t.closest('[data-open]')){openDrawer(b.dataset.open);return}
+ if(t.id==='ov'){closeDrawer();return}
+ if(!(b=t.closest('[data-act]')))return;
+ const a=b.dataset.act;
+ if(a==='logout')logout();
+ else if(a==='reload'){toast('Обновляю…');load()}
+ else if(a==='xls')exportXlsx();
+ else if(a==='new')startEdit(null);
+ else if(a==='reset'){A.f={q:'',city:'',stage:'',status:'',kind:'',staff:'',due:false};rObjects()}
+ else if(a==='close')closeDrawer();
+ else if(a==='edit')startEdit(A.sel);
+ else if(a==='del')delObj();
+ else if(a==='cancelEdit'){(async()=>{if(A.dirty&&!await ask('Отменить изменения?','Отменить'))return;A.edit=false;A.dirty=false;if(A.form.id){A.sel=A.form.id;drawDrawer()}else closeDrawer(true)})()}
+ else if(a==='saveEdit')saveEdit();
+ else if(a==='saveCode'){const v=$('#s-code').value.trim();if(v.length<4){toast('Код — минимум 4 символа');return}saveSettings({accessCode:v},'Код доступа сохранён')}
+ else if(a==='saveKey'){const v=$('#s-key').value.trim();if(!/^sk-ant-/.test(v)){toast('Ключ должен начинаться с sk-ant-');return}saveSettings({aiKey:v},'Ключ ИИ сохранён')}
+ else if(a==='delKey'){ask('Отключить ИИ? Кнопка «Заполнить поля» у сотрудников перестанет работать.','Отключить',true).then(ok=>{if(ok)saveSettings({aiKey:''},'ИИ отключён')})}
+ else if(a==='savePass'){const p1=$('#s-p1').value,p2=$('#s-p2').value;if(p1.length<8){toast('Пароль — минимум 8 символов');return}if(p1!==p2){toast('Пароли не совпадают');return}saveSettings({adminPassword:p1},'Пароль изменён')}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='fq'){A.f.q=e.target.value;drawTable();return}
+ if(e.target.closest('#eform'))A.dirty=true;
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.f!=null){A.f[t.dataset.f]=t.value;drawTable();return}
+ if(t.id==='fdue'){A.f.due=t.checked;drawTable();return}
+ if(t.dataset.vf!=null){A.vf[t.dataset.vf]=t.dataset.vf==='per'?+t.value:t.value;rVisits();return}
+ if(t.id==='ePh'||t.id==='eDoc'){const fs=[...t.files];t.value='';if(fs.length)addFiles(fs,t.id==='ePh'?'ph':'doc');return}
+ if(t.closest('#eform'))A.dirty=true;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)return;if(!$('#ov').hidden)closeDrawer()}});
+
+if(A.me?.token)enter();else showLogin();
+}
+</script>
+</body>
+</html>
