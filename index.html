@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Объекты СКПБ</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Объекты СКПБ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--pan:#f4f7fb;--ink:#1d2433;--navy:#2d3c80;--navy2:#233067;--sky:#7db1e0;--skybg:#eaf2fb;--mut:#667085;--line:#e2e7ef;--red:#c0352b;--redbg:#fdeeec}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Montserrat,Inter,system-ui,sans-serif;color:var(--navy);margin:0;line-height:1.15;font-weight:700}
+h1{font-size:clamp(26px,7vw,32px)}h2{font-size:20px}h3{font-size:17px;margin-bottom:10px}
+p{margin:0 0 10px}
+a{color:var(--navy)}
+button,input,select,textarea{font:inherit;color:inherit}
+img{max-width:100%}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1}
+
+.hdr{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.hdr .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
+.hdr img{height:34px;width:auto;display:block}
+.me{width:44px;height:44px;border-radius:50%;border:0;background:var(--skybg);color:var(--navy);font-weight:700;cursor:pointer;font-size:15px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:20px 0 12px}
+.phead .sub{color:var(--mut);font-size:15px;margin-top:4px}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;color:var(--navy);font-weight:600;cursor:pointer;margin-top:8px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;text-align:center}
+.btn.alt{background:var(--skybg);border-color:var(--skybg);color:var(--navy)}
+.btn.line{background:#fff;border-color:var(--line);color:var(--navy)}
+.btn.danger{background:#fff;border-color:var(--line);color:var(--red)}
+.btn.wide{width:100%}
+.btn.small{min-height:40px;padding:6px 12px;font-size:15px}
+.btn:disabled{opacity:.4;cursor:default}
+
+.in{width:100%;min-height:48px;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+textarea.in{resize:vertical;line-height:1.45}
+select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--navy) 50%),linear-gradient(135deg,var(--navy) 50%,transparent 50%);background-position:calc(100% - 19px) 21px,calc(100% - 14px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+.in:focus{outline:none;border-color:var(--navy)}
+.in.ai{border-color:var(--sky);background-color:var(--skybg)}
+.lb{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 5px;font-weight:500;min-height:22px}
+.lb .t{font-size:13px;font-weight:600;color:var(--navy);background:var(--skybg);border-radius:6px;padding:0 6px}
+.lb .mic{margin-left:auto}
+.fld{margin-bottom:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}
+.chk input{width:22px;height:22px;accent-color:var(--navy)}
+.mic{display:none;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:14px;font-weight:600;cursor:pointer}
+.has-dict .mic{display:inline-flex}
+.mic svg.i{width:18px;height:18px}
+.mic[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.partial{color:var(--mut);font-style:italic;font-size:15px;margin-top:6px}
+
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;min-height:46px}
+.seg button{flex:1 0 auto;white-space:nowrap;border:0;background:#fff;font-weight:600;cursor:pointer;font-size:15px;padding:0 14px;color:var(--mut)}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.filters{display:grid;gap:8px;margin-bottom:6px}
+.filters .row>*{flex:1 1 150px}
+.filters .row>.seg{flex:0 0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:15px;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.chip.ai{border-color:var(--sky)}
+.chip.warn[aria-pressed=false]{color:var(--red)}
+
+.obj{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.thumb{width:72px;height:72px;border-radius:12px;background:var(--skybg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--sky)}
+.on{font:700 17px/1.25 Montserrat,Inter,sans-serif;color:var(--navy)}
+.oa{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.om{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.pill{display:inline-block;padding:2px 9px;border-radius:8px;background:var(--skybg);color:var(--navy);font-size:13px;font-weight:600}
+.pill.g{background:var(--pan);color:var(--mut)}
+.pill.r{background:var(--redbg);color:var(--red)}
+.empty{padding:40px 0;text-align:center}
+.empty p{max-width:420px;margin:8px auto 0}
+.note{background:var(--pan);border-radius:12px;padding:10px 14px;margin:6px 0;font-size:15px}
+.pad-b{height:calc(96px + env(safe-area-inset-bottom))}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tab{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer}
+.tab[aria-current=page]{color:var(--navy)}
+.tab .ic{display:grid;place-items:center;width:48px;height:30px;border-radius:10px}
+.tab.add .ic{background:var(--navy);color:#fff}
+.tab.add{color:var(--navy)}
+.sbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:10}
+
+.aibox{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:4px 0 8px}
+.aibox h3{margin-bottom:4px}
+.aibox p{font-size:15px;color:var(--mut)}
+.files{display:grid;gap:6px;margin-top:8px}
+.file{display:flex;align-items:center;gap:10px;background:var(--pan);border-radius:10px;padding:4px 4px 4px 12px;font-size:14px}
+.file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{min-width:40px;min-height:40px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut)}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin:14px 0 10px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.aistat{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:500}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.linkb{border:0;background:none;color:var(--navy);font-weight:600;cursor:pointer;min-height:44px;padding:0 4px;text-decoration:underline}
+.grp{border-top:1px solid var(--line);padding:20px 0 6px;margin-top:14px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px}
+.photos:empty{display:none}
+.ph-i{position:relative}
+.ph-b{width:100%;aspect-ratio:1;border-radius:12px;border:0;background:var(--pan) center/cover no-repeat;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding:6px}
+.ph-b em{font-style:normal;font-size:13px;font-weight:600;background:var(--navy);color:#fff;border-radius:6px;padding:0 6px}
+.ph-b .spin{margin:auto}
+.ph-x{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(29,36,51,.7);color:#fff;font-size:18px;cursor:pointer}
+.hint{font-size:14px;color:var(--mut);margin-top:8px}
+
+/* card */
+.card{background:#fff}
+.hero{position:relative;height:min(60vw,380px);background:var(--skybg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--sky);flex-direction:column;gap:6px;font-weight:600}
+.hero svg.i{width:40px;height:40px}
+.badge{position:absolute;left:16px;bottom:16px;background:var(--navy);color:#fff;font-weight:600;border-radius:10px;padding:6px 12px;font-size:15px;max-width:calc(100% - 32px)}
+.cb{padding:20px 0 8px}
+.kick{font-size:15px;color:var(--mut);margin-bottom:6px}
+.card h1{margin-bottom:8px;overflow-wrap:anywhere}
+.addr{font-size:16px;margin-bottom:12px}
+.lead{font-size:17px;line-height:1.5;margin-bottom:14px}
+.stg{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}
+.stgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:10px}
+.stgh span{font-size:14px;color:var(--mut)}
+.stgh b{font:700 19px/1.2 Montserrat,Inter,sans-serif;color:var(--navy)}
+.stgh em{font-style:normal;font-size:14px;color:var(--mut);margin-left:auto}
+.track{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.track i{height:8px;border-radius:4px;background:var(--line)}
+.track i.on{background:var(--sky)}
+.track i.cur{background:var(--navy)}
+.trl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.stg p{margin:10px 0 0;font-size:15px}
+.stg .r{color:var(--red);font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0}
+.fig{background:#fff;padding:12px 14px}
+.fig b{display:block;font:700 24px/1.15 Montserrat,Inter,sans-serif;color:var(--navy);overflow-wrap:anywhere}
+.fig b small{font-size:15px}
+.fig span{font-size:14px;color:var(--mut)}
+.blk{margin-top:22px}
+.dl{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:8px 14px;margin:0}
+.dl dt{color:var(--mut);font-size:15px}
+.dl dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.desc{white-space:pre-line}
+.gal4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.gal4 div{aspect-ratio:4/3;border-radius:10px;background:var(--pan) center/cover no-repeat}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 18px 22px;border-left:2px solid var(--line);margin-left:6px}
+.tl li::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--navy)}
+.tl li:last-child{border-left-color:transparent}
+.tl .h{font-weight:600}
+.tl .m{font-size:14px;color:var(--mut)}
+.tl .ph{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+.tl .ph a{flex:none;width:84px;height:84px;border-radius:10px;background:var(--pan) center/cover no-repeat}
+.foot{border-top:1px solid var(--line);margin-top:22px;padding:12px 0 4px;font-size:13px;color:var(--mut)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.acts .btn{padding:8px 6px;font-size:15px}
+.log{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.log li{font-size:15px}
+.log small{display:block;color:var(--mut);font-size:13px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--navy)}
+.links{display:grid;gap:8px;margin:6px 0 12px}
+
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0 6px}
+.kpi{background:#fff;padding:14px}
+.kpi b{display:block;font:700 30px/1.1 Montserrat,Inter,sans-serif;color:var(--navy)}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi.alert b{color:var(--red)}
+@media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dsec{margin-top:26px}
+.bars{display:grid;gap:2px}
+.brow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px;min-height:30px}
+.brow .tr{height:10px;background:var(--pan);border-radius:5px;overflow:hidden}
+.brow .tr i{display:block;height:100%;background:var(--navy);border-radius:5px}
+.brow.s .tr i{background:var(--sky)}
+.brow b{text-align:right;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:14px;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+td{padding:10px 8px 10px 0;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right}
+.due{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.due b{color:var(--navy);font-weight:600}
+.due span{color:var(--red);font-weight:600;white-space:nowrap}
+
+/* login */
+.login{display:flex;flex-direction:column;justify-content:center;padding-top:calc(48px + env(safe-area-inset-top));padding-bottom:40px}
+.login>img{width:min(240px,70%);display:block;margin-bottom:40px}
+.login form{margin-top:24px}
+
+/* export (fixed size) */
+.export{position:absolute;left:-12000px;top:0;width:860px;background:#fff}
+.export .brand{display:flex;justify-content:space-between;align-items:center;padding:22px 44px;border-bottom:4px solid var(--navy)}
+.export .brand img{height:50px}
+.export .brand span{font:600 16px Montserrat,Inter,sans-serif;color:var(--navy)}
+.export .hero{height:460px}
+.export .cb{padding:30px 44px 24px}
+.export h1{font-size:46px}
+
+.modal{position:fixed;inset:0;background:rgba(15,22,45,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet img{display:block;border-radius:12px;margin:10px 0;border:1px solid var(--line)}
+.sheet textarea{min-height:240px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:500;z-index:60;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:480px){.dl{grid-template-columns:minmax(0,1fr);gap:0}.dl dd{margin-bottom:8px}.brow{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2.4em}}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+<datalist id="cities"></datalist>
+
+<header class="hdr" id="hdr" hidden><div class="wrap"><img src="logo.png" alt="Alina, группа компаний"><button class="me" id="meBtn" data-act="profile" aria-label="Сменить сотрудника или город"></button></div></header>
+
+<section class="view" id="v-login" hidden>
+  <div class="wrap login">
+    <img src="logo.png" alt="Alina, группа компаний">
+    <h1>Объекты СКПБ</h1>
+    <p class="mut" style="margin-top:8px">База строительных объектов: жилые комплексы, дома, торговые и бизнес-центры вашего города.</p>
+    <form id="loginForm">
+      <div class="fld"><label class="lb" for="l-fio">ФИО сотрудника</label><input class="in" id="l-fio" autocomplete="name" placeholder="Иванов Иван Иванович"></div>
+      <div class="fld"><label class="lb" for="l-city">Город</label><input class="in" id="l-city" list="cities" autocomplete="off" placeholder="Начните вводить город"></div>
+      <div class="fld" id="codeFld" hidden><label class="lb" for="l-code">Код доступа</label><input class="in" id="l-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Выдаёт руководитель"></div>
+      <button class="btn wide" type="submit" id="loginBtn">Войти</button>
+      <button class="btn line wide" type="button" data-act="tolist" id="loginCancel" style="margin-top:8px">Отмена</button>
+    </form>
+  </div>
+</section>
+
+<section class="view" id="v-list" hidden>
+  <div class="wrap">
+    <div class="phead"><div><h1>Объекты</h1><div class="sub" id="listSub"></div></div><button class="btn line small" data-act="xlsList"><svg class="i"><use href="#i-dl"/></svg>Excel</button></div>
+    <div class="filters">
+      <input class="in" id="q" type="search" placeholder="Название, адрес, застройщик" autocomplete="off" aria-label="Поиск">
+      <div class="row">
+        <div class="seg" role="group" aria-label="Город"><button type="button" data-scope="city" aria-pressed="true">Мой город</button><button type="button" data-scope="all" aria-pressed="false">Все</button></div>
+        <select class="in" id="fStage" aria-label="Стадия"><option value="">Все стадии</option></select>
+        <select class="in" id="fKind" aria-label="Тип"><option value="">Все типы</option></select>
+      </div>
+      <div class="chips"><button class="chip warn" type="button" id="dueChip" data-act="due" aria-pressed="false">Требуют визита</button></div>
+    </div>
+    <div id="note"></div>
+    <div id="list"></div>
+    <div class="pad-b"></div>
+  </div>
+</section>
+
+<section class="view" id="v-edit" hidden>
+  <div class="wrap">
+    <button class="back" data-act="cancel"><svg class="i"><use href="#i-back"/></svg>Назад</button>
+    <div class="phead" style="padding-top:4px"><h1 id="editTitle">Новый объект</h1></div>
+    <div class="aibox">
+      <h3>Заполнить с ИИ</h3>
+      <p>Прикрепите паспорт объекта (PDF, Word, фото страниц) или расскажите об объекте своими словами. ИИ заполнит поля, а вы проверите подсвеченные.</p>
+      <div class="row">
+        <label class="btn alt" for="passIn"><svg class="i"><use href="#i-doc"/></svg>Паспорт объекта</label>
+        <input id="passIn" type="file" accept=".pdf,.docx,.txt,image/*" multiple hidden>
+      </div>
+      <div class="files" id="passList"></div>
+      <div class="or">или</div>
+      <div class="fld" style="margin:0">
+        <label class="lb" for="f-voice">Рассказ об объекте<button type="button" class="mic" data-mic="f-voice" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span>Надиктовать</span></button></label>
+        <textarea class="in" id="f-voice" rows="3" placeholder="ЖК «Солнечный», проспект Абая 150, застройщик «Стройинвест», три корпуса по 17 этажей, сейчас котлован…"></textarea>
+      </div>
+      <button class="btn wide" type="button" id="aiBtn" data-act="ai" style="margin-top:12px" disabled>Заполнить поля</button>
+      <p class="hint" id="aiNote" hidden></p>
+      <div class="aistat" id="aiStatus" hidden></div>
+    </div>
+    <div class="grp">
+      <h3>Фотографии</h3>
+      <div class="row">
+        <label class="btn alt" for="camIn"><svg class="i"><use href="#i-cam"/></svg>Камера</label>
+        <input id="camIn" type="file" accept="image/*" capture="environment" hidden>
+        <label class="btn alt" for="galIn"><svg class="i"><use href="#i-img"/></svg>Галерея</label>
+        <input id="galIn" type="file" accept="image/*" multiple hidden>
+      </div>
+      <div class="photos" id="photos"></div>
+      <p class="hint">Первое фото — обложка карточки. Нажмите на фото, чтобы сделать его обложкой.</p>
+    </div>
+    <form id="objForm" autocomplete="off"></form>
+    <div class="pad-b"></div>
+  </div>
+  <div class="sbar"><div class="wrap row"><button class="btn line" type="button" data-act="cancel">Отмена</button><button class="btn grow" type="button" data-act="save" id="saveBtn">Сохранить объект</button></div></div>
+</section>
+
+<section class="view" id="v-visit" hidden>
+  <div class="wrap">
+    <button class="back" data-act="tocard"><svg class="i"><use href="#i-back"/></svg>К объекту</button>
+    <div class="phead" style="padding-top:4px"><div><h1>Визит на объект</h1><div class="sub" id="visitSub"></div></div></div>
+    <div class="fld"><label class="lb" for="v-date">Дата визита</label><input class="in" id="v-date" type="date"></div>
+    <div class="grp" style="margin-top:6px"><h3>Стадия сейчас</h3><div class="chips" id="vStageChips" role="group" aria-label="Стадия"></div></div>
+    <div class="grp">
+      <div class="fld"><label class="lb" for="v-note">Что изменилось на площадке<button type="button" class="mic" data-mic="v-note" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span>Надиктовать</span></button></label><textarea class="in" id="v-note" rows="4" placeholder="Монолит дошёл до 8 этажа, начали кладку на 1-й секции, новый прораб…"></textarea></div>
+    </div>
+    <div class="grp">
+      <h3>Фото</h3>
+      <div class="row">
+        <label class="btn alt" for="vCamIn"><svg class="i"><use href="#i-cam"/></svg>Камера</label>
+        <input id="vCamIn" type="file" accept="image/*" capture="environment" hidden>
+        <label class="btn alt" for="vGalIn"><svg class="i"><use href="#i-img"/></svg>Галерея</label>
+        <input id="vGalIn" type="file" accept="image/*" multiple hidden>
+      </div>
+      <div class="photos" id="vPhotos"></div>
+      <label class="chk"><input type="checkbox" id="v-cover" checked> Новое фото — на обложку карточки</label>
+    </div>
+    <div class="pad-b"></div>
+  </div>
+  <div class="sbar"><div class="wrap row"><button class="btn line" type="button" data-act="tocard">Отмена</button><button class="btn grow" type="button" data-act="saveVisit" id="visitBtn">Сохранить визит</button></div></div>
+</section>
+
+<section class="view" id="v-card" hidden>
+  <div class="wrap"><button class="back" data-act="tolist"><svg class="i"><use href="#i-back"/></svg>Все объекты</button></div>
+  <div id="cardWrap"></div>
+  <div class="wrap" id="cardTools">
+    <button class="btn wide" data-act="visit"><svg class="i"><use href="#i-pin"/></svg>Отметить визит</button>
+    <div class="acts">
+      <button class="btn line" data-act="png">PNG</button>
+      <button class="btn line" data-act="pdf">PDF</button>
+      <button class="btn line" data-act="copy">Текст</button>
+    </div>
+    <button class="btn alt wide" data-act="edit">Изменить данные</button>
+    <div id="cardExtra"></div>
+  </div>
+  <div class="pad-b"></div>
+</section>
+
+<section class="view" id="v-dash" hidden>
+  <div class="wrap">
+    <div class="phead"><div><h1>Сводка</h1><div class="sub">Для руководителя канала</div></div><button class="btn line small" data-act="xlsDash"><svg class="i"><use href="#i-dl"/></svg>Excel</button></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Период"><button type="button" data-per="7" aria-pressed="false">7 дней</button><button type="button" data-per="30" aria-pressed="true">30 дней</button><button type="button" data-per="90" aria-pressed="false">90 дней</button><button type="button" data-per="0" aria-pressed="false">Всё</button></div>
+      <select class="in" id="dCity" aria-label="Город"><option value="">Все города</option></select>
+    </div>
+    <div id="dash"></div>
+    <div class="pad-b"></div>
+  </div>
+</section>
+
+<nav class="tabs" id="tabs" hidden>
+  <button class="tab" data-act="tolist" id="tabList"><span class="ic"><svg class="i"><use href="#i-list"/></svg></span>Объекты</button>
+  <button class="tab add" data-act="new"><span class="ic"><svg class="i"><use href="#i-plus"/></svg></span>Добавить</button>
+  <button class="tab" data-act="todash" id="tabDash"><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span>Сводка</button>
+</nav>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8.5h3.5L8.5 5.5h7l2 3H21V19H3z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4.5 4.5 3-3 4.5 4.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3h7.5l4.5 4.5V21h-12z"/><path d="M14 3v4.5h4.5M9.5 13h5M9.5 16.5h5"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ico=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+
+const STAGES=[['design','Проектирование'],['permit','Разрешительная документация'],['prep','Подготовка площадки'],['pit','Котлован, нулевой цикл'],['frame','Монолит, каркас'],['facade','Кровля и фасад'],['mep','Инженерия и отделка'],['landscape','Благоустройство'],['commission','Ввод в эксплуатацию'],['done','Сдан']];
+const KINDS=['Жилой комплекс','Многоквартирный дом','Коттеджный посёлок','ТРЦ, торговый центр','Бизнес-центр','Гостиница, апартаменты','Склад, логистика','Производство','Социальный объект','Спорт, культура','Инфраструктура','Другое'];
+const CLASSES=['Эконом','Комфорт','Бизнес','Премиум','Не применимо'];
+const STATUS=['Новый','Контакт установлен','Встреча','КП отправлено','Переговоры','Договор','Отказ'];
+const POT=['Высокий','Средний','Низкий'];
+const CITIES=['Астана','Алматы','Шымкент','Караганда','Актобе','Тараз','Павлодар','Усть-Каменогорск','Семей','Атырау','Костанай','Кызылорда','Уральск','Петропавловск','Актау','Темиртау','Туркестан','Кокшетау','Талдыкорган','Экибастуз','Рудный','Жезказган','Конаев','Косшы','Каскелен','Талгар','Есик','Балхаш','Жанаозен','Сатпаев','Кентау','Степногорск','Риддер','Аксу','Щучинск','Сарань','Шахтинск','Лисаковск','Жаркент','Аральск','Кульсары','Атбасар','Алатау'];
+const DAY=864e5, VISIT_DAYS=30;
+
+const GROUPS=[
+ ['Основное',[['name','Название объекта','text',{req:1,ph:'ЖК «Северный парк»'}],['kind','Тип объекта','select',{opts:KINDS}],['city','Город','city'],['address','Адрес','text',{ph:'пр. Абая, 12'}],['cls','Класс','select',{opts:CLASSES}]]],
+ ['STAGE'],
+ ['Параметры',[['areaTotal','Общая площадь, м²','num'],['areaLand','Участок, га','num'],['floors','Этажность','text',{ph:'9–25'}],['buildings','Корпусов, секций','num'],['flats','Квартир','num'],['parking','Машино-мест','num'],['areaLiving','Жилая площадь, м²','num'],['areaCommercial','Коммерция, м²','num']],'two'],
+ ['Участники',[['developer','Застройщик','text'],['general','Генподрядчик','text'],['designer','Проектировщик','text'],['customer','Техзаказчик, инвестор','text']]],
+ ['Документы и сроки',[['permit','Разрешение на строительство','text',{ph:'№ и дата'}],['cadastral','Кадастровый номер участка','text'],['startDate','Начало строительства','text',{ph:'II кв. 2025'}],['endDate','Плановый ввод','text',{ph:'IV кв. 2027'}],['site','Сайт проекта','text',{ph:'https://'}]]],
+ ['Контакт на объекте',[['contactName','ФИО','text'],['contactRole','Должность','text'],['contactPhone','Телефон','tel'],['contactEmail','Почта','email']]],
+ ['Описание',[['summary','Коротко для карточки','area',{rows:2,ph:'1–2 предложения: что строится и чем интересно'}],['description','Подробное описание','area',{rows:5}]]],
+ ['Работа СКПБ',[['status','Статус','select',{opts:STATUS}],['potential','Потенциал','select',{opts:POT}],['nextStep','Следующий шаг','text',{ph:'Встреча с прорабом'}],['nextDate','Дата следующего шага','date'],['notes','Заметки','area',{rows:3}]]]
+];
+const FIELDS=GROUPS.filter(g=>g[1]).flatMap(g=>g[1]);
+const KEYS=FIELDS.map(f=>f[0]).concat(['stageNote']);
+
+const S={me:LS.get('skpb.me'),objs:[],ready:false,note:'',view:'',id:null,stage:'',vstage:'',photos:[],vphotos:[],pass:[],aiUsed:false,dirty:false,scope:'city',q:'',fStage:'',fKind:'',fDue:false,dPer:30,dCity:'',ai:false,dict:null,aiCtl:null,connected:false};
+
+const stageIdx=k=>STAGES.findIndex(s=>s[0]===k);
+const stageName=k=>{const i=stageIdx(k);return i<0?'не указана':STAGES[i][1]};
+const val=v=>v!=null&&String(v).trim()!=='';
+const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[«»"'.,\-–—()]/g,' ').replace(/(^|\s)(жк|ж\/к|трц|тц|бц|мкд)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+const fmt=v=>{const s=String(v??'').trim();if(!s)return '';if(/^[\d\s.,]+$/.test(s)){const n=Number(s.replace(/\s/g,'').replace(',','.'));if(isFinite(n))return n.toLocaleString('ru-RU')}return s};
+const numv=v=>{const s=String(v??'').trim();if(/^\d[\d\s]*([.,]\d+)?$/.test(s)){const n=Number(s.replace(/\s/g,'').replace(',','.'));if(isFinite(n))return n}return s};
+const dt=t=>t?new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'';
+const dshort=t=>t?new Date(t).toLocaleDateString('ru-RU'):'';
+const dtt=t=>t?new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const pl=(n,f)=>f[(n%10===1&&n%100!==11)?0:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?1:2];
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const tmpBg=u=>"url('"+String(u).replace(/['()\\]/g,'')+"')";
+const fileSafe=s=>String(s||'объект').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,80)||'объект';
+const isHttp=u=>/^https?:\/\//i.test(String(u||''));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const initials=f=>String(f||'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+const err=(code,message)=>Object.assign(new Error(message||code),{code});
+const toDataURL=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
+const b64=async blob=>(await toDataURL(blob)).split(',')[1]||'';
+const b64ToBlob=(d,type)=>{const s=atob(d),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:type||''})};
+const dataUrlToBlob=u=>{const i=u.indexOf(',');return b64ToBlob(u.slice(i+1),(u.slice(0,i).match(/data:([^;,]+)/)||[])[1])};
+const unionBy=(a,b,key)=>{const m=new Map();[...(a||[]),...(b||[])].forEach(x=>{if(x)m.set(key(x),x)});return [...m.values()].sort((x,y)=>(x.t||0)-(y.t||0))};
+
+/* backend: Google Apps Script (config.js) or demo storage on this phone */
+const CFG=window.APP_CONFIG||{};
+const REMOTE=/^https?:\/\//.test(String(CFG.API_URL||'').trim());
+const DEMO_NOTE='Демо-режим: объекты сохраняются только на этом телефоне. Чтобы вся команда работала в общей базе, подключите Google Таблицу по инструкции.';
+async function call(action,body={},timeout=60000,code){
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),timeout);
+ const ext=body.signal;delete body.signal;
+ if(ext){if(ext.aborted)ctl.abort();else ext.addEventListener('abort',()=>ctl.abort())}
+ let j;
+ try{
+  const r=await fetch(String(CFG.API_URL).trim(),{method:'POST',body:JSON.stringify({...body,action,code:code??S.me?.code??''}),signal:ctl.signal});
+  try{j=await r.json()}catch(e){throw err('bad_response','База ответила с ошибкой ('+r.status+')')}
+ }catch(e){if(typeof e?.code==='string')throw e;throw err(ext?.aborted?'cancelled':ctl.signal.aborted?'timeout':'network','Нет связи с базой')}
+ finally{clearTimeout(tm)}
+ if(!j.ok)throw err(j.code||'error',j.message);
+ return j;
+}
+const LOCALF=new Map(),PREV=new Map(),EXP=new Map();
+const IDB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{const r=indexedDB.open('skpb',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}};
+const local={
+ objs(){return LS.get('skpb.local')||[]},
+ keep(a){try{localStorage.setItem('skpb.local',JSON.stringify(a))}catch(e){throw err('quota','Память телефона заполнена')}},
+ async put(id,data){const a=this.objs(),i=id?a.findIndex(o=>o.id===id):-1;let o;
+  if(i>=0){const old=a[i];o={...old,...data,visits:unionBy(old.visits,data.visits,v=>v.id),log:unionBy(old.log,data.log,l=>l.t+'|'+l.by+'|'+l.w).slice(-60),id:old.id};a[i]=o}
+  else{o={...data,id:id||rid()};a.push(o)}
+  this.keep(a);return o},
+ async upload(blob){const id=rid(),u=await toDataURL(blob),db=await IDB.open();
+  await new Promise((ok,no)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(u,id);t.oncomplete=ok;t.onerror=()=>no(err('quota','Память телефона заполнена'))});
+  LOCALF.set(id,u);return id},
+ async loadFiles(){try{const db=await IDB.open();await new Promise(ok=>{const c=db.transaction('files').objectStore('files').openCursor();c.onsuccess=()=>{const k=c.result;if(k){LOCALF.set(k.key,k.value);k.continue()}else ok()};c.onerror=()=>ok()})}catch(e){}}
+};
+const API={
+ async list(){return REMOTE?(await call('list')).objects:local.objs().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))},
+ async put(id,data){return REMOTE?(await call('put',{id,data})).object:local.put(id,data)},
+ async del(id){if(REMOTE)await call('del',{id});else local.keep(local.objs().filter(o=>o.id!==id))},
+ async upload(blob,name){const id=REMOTE?(await call('upload',{name:name||'file',type:blob.type||'',data:await b64(blob)},180000)).id:await local.upload(blob);if(/^image\//.test(blob.type))PREV.set(id,URL.createObjectURL(blob));return id},
+ async file(id){if(!REMOTE){const u=LOCALF.get(id);if(!u)throw err('not_found','Файл не найден');return dataUrlToBlob(u)}const j=await call('file',{id},180000);return b64ToBlob(j.data,j.type)},
+ async ai(payload,signal){if(!REMOTE)throw err('no_backend');return (await call('ai',{...payload,signal},300000)).data}
+};
+const assetUrl=(id,w=1600)=>EXP.get(id)||PREV.get(id)||(REMOTE?'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+w:(LOCALF.get(id)||''));
+const fileUrl=id=>REMOTE?'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view':(LOCALF.get(id)||'#');
+const bg=(id,w)=>"url('"+assetUrl(id,w).replace(/['()\\]/g,c=>'%'+c.charCodeAt(0).toString(16))+"')";
+const errMsg=(e,def)=>({network:'Нет интернета или база недоступна',timeout:'База не ответила вовремя, попробуйте ещё раз',auth:'Код доступа не подошёл — войдите заново',quota:'Память телефона заполнена',setup:'База не настроена: '+(e?.message||''),bad_response:e?.message}[e?.code])||def;
+function authFail(e){if(e?.code!=='auth')return false;toast('Код доступа не подошёл — войдите заново');openLogin();return true}
+const upsert=o=>{const i=S.objs.findIndex(x=>x.id===o.id);if(i<0)S.objs.unshift(o);else S.objs[i]=o};
+
+/* visits */
+const visitsOf=o=>Array.isArray(o.visits)&&o.visits.length?o.visits:[{id:'v0',t:o.createdAt||0,by:o.createdBy||'',stage:o.stage||'',note:'',photos:o.photos||[],first:true}];
+const lastVisit=o=>o.lastVisitAt||Math.max(0,...visitsOf(o).map(v=>v.t||0));
+const daysSince=t=>t?Math.max(0,Math.floor((Date.now()-t)/DAY)):null;
+const overdue=o=>o.stage!=='done'&&o.status!=='Отказ'&&!o.frozen&&daysSince(lastVisit(o))>=VISIT_DAYS;
+const ago=t=>{const d=daysSince(t);return d==null?'—':d===0?'сегодня':d===1?'вчера':d+' '+pl(d,['день','дня','дней'])+' назад'};
+const allPhotos=o=>[...new Set([...(o.photos||[]),...visitsOf(o).slice().reverse().flatMap(v=>v.photos||[])])];
+
+/* toast & sheet */
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+let sheetCancel=null;
+function openSheet(html){$('#sheet').innerHTML=html;$('#modal').classList.add('open')}
+function closeSheet(cancel){$('#modal').classList.remove('open');$('#sheet').onclick=null;const f=sheetCancel;sheetCancel=null;if(cancel&&f)f()}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeSheet(true)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open'))closeSheet(true)});
+function ask(msg,ok='Да',cancel='Отмена'){return new Promise(r=>{openSheet('<p class="askm" style="font-size:17px"></p><div class="row" style="margin-top:14px"><button class="btn line" data-a="0"></button><button class="btn grow" data-a="1"></button></div>');$('#sheet .askm').textContent=msg;$('#sheet [data-a="1"]').textContent=ok;$('#sheet [data-a="0"]').textContent=cancel;sheetCancel=()=>r(false);$('#sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b){sheetCancel=null;closeSheet();r(b.dataset.a==='1')}}})}
+
+/* static parts */
+$('#cities').innerHTML=CITIES.map(c=>`<option value="${esc(c)}">`).join('');
+$('#fKind').insertAdjacentHTML('beforeend',KINDS.map(k=>`<option>${esc(k)}</option>`).join(''));
+$('#fStage').insertAdjacentHTML('beforeend',STAGES.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join(''));
+const micBtn=id=>`<button type="button" class="mic" data-mic="${id}" aria-pressed="false">${ico('mic')}<span>Надиктовать</span></button>`;
+const fieldHTML=([k,l,t,o={}])=>{const id='f-'+k;let c;
+ if(t==='select')c=`<select class="in" id="${id}"><option value="">—</option>${o.opts.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`;
+ else if(t==='area')c=`<textarea class="in" id="${id}" rows="${o.rows||3}" placeholder="${esc(o.ph||'')}"></textarea>`;
+ else c=`<input class="in" id="${id}" type="${t==='num'||t==='city'?'text':t}"${t==='num'?' inputmode="decimal"':''}${t==='city'?' list="cities"':''} placeholder="${esc(o.ph||'')}">`;
+ return `<div class="fld"><label class="lb" for="${id}">${esc(l)}${o.req?' *':''}${t==='area'?micBtn(id):''}</label>${c}</div>`};
+const chipsHTML=set=>STAGES.map(([k,l])=>`<button type="button" class="chip" data-st="${k}" data-set="${set}" aria-pressed="false">${esc(l)}</button>`).join('');
+$('#objForm').innerHTML=GROUPS.map(g=>g[0]==='STAGE'
+ ?`<div class="grp"><h3>Стадия строительства</h3><div class="chips" id="stageChips" role="group" aria-label="Стадия" style="margin-bottom:14px">${chipsHTML('e')}</div><div class="fld"><label class="lb" for="f-stageNote">Что сейчас на площадке${micBtn('f-stageNote')}</label><textarea class="in" id="f-stageNote" rows="2" placeholder="Монолит 12-го этажа, кран на 2-й секции"></textarea></div><label class="chk"><input type="checkbox" id="f-frozen"> Стройка приостановлена</label></div>`
+ :`<div class="grp"><h3>${esc(g[0])}</h3><div class="${g[2]||''}">${g[1].map(fieldHTML).join('')}</div></div>`).join('');
+$('#vStageChips').innerHTML=chipsHTML('v');
+
+const NAV={list:1,card:1,dash:1};
+function show(v){
+ if(S.dict?.active?.()&&v!=='edit'&&v!=='visit')S.dict.stop();
+ S.view=v;$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);
+ $('#hdr').hidden=v==='login';$('#tabs').hidden=!NAV[v];
+ if(v==='list'||v==='card')$('#tabList').setAttribute('aria-current','page');else $('#tabList').removeAttribute('aria-current');
+ if(v==='dash')$('#tabDash').setAttribute('aria-current','page');else $('#tabDash').removeAttribute('aria-current');
+ if(S.me)$('#meBtn').textContent=initials(S.me.fio);
+ window.scrollTo(0,0);
+}
+
+/* login */
+const loggedIn=()=>!!S.me?.fio&&(!REMOTE||!!S.me.code);
+function openLogin(){$('#l-fio').value=S.me?.fio||'';$('#l-city').value=S.me?.city||'';$('#l-code').value=S.me?.code||'';$('#codeFld').hidden=!REMOTE;$('#loginCancel').hidden=!loggedIn();show('login')}
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const fio=$('#l-fio').value.trim().replace(/\s+/g,' '),city=$('#l-city').value.trim(),code=$('#l-code').value.trim();
+ if(fio.split(' ').length<2){toast('Введите фамилию и имя');$('#l-fio').focus();return}
+ if(!city){toast('Выберите город');$('#l-city').focus();return}
+ if(REMOTE){
+  if(!code){toast('Введите код доступа');$('#l-code').focus();return}
+  const b=$('#loginBtn');b.disabled=true;b.textContent='Проверяю…';
+  try{const j=await call('ping',{},20000,code);S.ai=!!j.ai}
+  catch(x){toast(x.code==='auth'?'Неверный код доступа':errMsg(x,'Не удалось связаться с базой'));return}
+  finally{b.disabled=false;b.textContent='Войти'}
+ }
+ S.me={fio,city,code:REMOTE?code:''};LS.set('skpb.me',S.me);S.scope='city';syncScope();show('list');drawList();connect()});
+
+/* list */
+function scoped(){return S.scope==='city'?S.objs.filter(o=>norm(o.city)===norm(S.me?.city)):S.objs}
+function filtered(){const q=norm(S.q);let a=scoped();
+ if(S.fStage)a=a.filter(o=>o.stage===S.fStage);
+ if(S.fKind)a=a.filter(o=>o.kind===S.fKind);
+ if(S.fDue)a=a.filter(overdue).sort((x,y)=>lastVisit(x)-lastVisit(y));
+ if(q)a=a.filter(o=>norm([o.name,o.address,o.developer,o.general,o.kind,o.city].join(' ')).includes(q));
+ return a}
+function syncScope(){$$('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===S.scope)))}
+function drawList(){
+ if(!S.me)return;
+ const base=scoped(),due=base.filter(overdue).length;
+ $('#listSub').textContent=(S.scope==='city'?S.me.city:'Все города')+' · '+base.length+' '+pl(base.length,['объект','объекта','объектов']);
+ $('#dueChip').textContent='Требуют визита'+(due?' · '+due:'');
+ $('#dueChip').setAttribute('aria-pressed',String(S.fDue));
+ $('#note').innerHTML=S.note?`<div class="note">${esc(S.note)}</div>`:'';
+ if(!S.ready&&!S.objs.length){$('#list').innerHTML=`<div class="empty"><div class="spin" style="margin:0 auto 12px"></div><p class="mut">Загружаю базу объектов…</p></div>`;return}
+ if(!base.length){$('#list').innerHTML=`<div class="empty"><h2>${S.scope==='city'?'В городе '+esc(S.me.city)+' пока нет объектов':'В базе пока нет объектов'}</h2><p class="mut">Приезжайте на площадку и нажмите «Добавить»: сделайте фото и прикрепите паспорт или расскажите об объекте голосом.</p></div>`;return}
+ const a=filtered();
+ if(!a.length){$('#list').innerHTML=`<p class="mut" style="padding:24px 0">${S.fDue?'Все объекты посещены за последние '+VISIT_DAYS+' дней.':'Ничего не найдено. Измените поиск или фильтры.'}</p>`;return}
+ $('#list').innerHTML=a.map(row).join('');
+}
+function row(o){const si=stageIdx(o.stage),p=o.photos?.[0],lv=lastVisit(o),od=overdue(o);
+ return `<button class="obj" data-open="${esc(o.id)}"><div class="thumb"${p?` style="background-image:${bg(p,300)}"`:''}>${p?'':ico('img')}</div><div><div class="on">${esc(o.name||'Без названия')}</div><div class="oa">${esc([o.kind,S.scope==='all'?o.city:'',o.address].filter(val).join(' · ')||'Адрес не указан')}</div><div class="om">${si>=0?`<span class="pill">${esc(STAGES[si][1])}</span>`:''}${o.frozen?'<span class="pill g">Приостановлен</span>':''}${o.status?`<span class="pill g">${esc(o.status)}</span>`:''}<span class="pill ${od?'r':'g'}">визит ${esc(ago(lv))}</span></div></div></button>`}
+$('#q').addEventListener('input',e=>{S.q=e.target.value;drawList()});
+$('#fKind').addEventListener('change',e=>{S.fKind=e.target.value;drawList()});
+$('#fStage').addEventListener('change',e=>{S.fStage=e.target.value;drawList()});
+
+/* stage chips */
+function setChips(set,k,ai){const box=set==='v'?'#vStageChips':'#stageChips';const v=stageIdx(k)>=0?k:'';if(set==='v')S.vstage=v;else S.stage=v;
+ $$(box+' .chip').forEach(c=>{c.setAttribute('aria-pressed',String(c.dataset.st===v));c.classList.toggle('ai',!!ai&&c.dataset.st===v)})}
+
+/* photos (edit: S.photos, visit: S.vphotos) */
+const PH={e:{key:'photos',box:'#photos'},v:{key:'vphotos',box:'#vPhotos'}};
+function drawPhotos(set){const {key,box}=PH[set];
+ $(box).innerHTML=S[key].map((p,i)=>`<div class="ph-i"><button type="button" class="ph-b" data-cover="${i}" data-set="${set}" aria-label="Сделать первым" style="background-image:${p.id?bg(p.id,400):tmpBg(p.tmp)}">${p.id?(i===0&&set==='e'?'<em>Обложка</em>':''):'<span class="spin"></span>'}</button><button type="button" class="ph-x" data-rmphoto="${i}" data-set="${set}" aria-label="Убрать фото">×</button></div>`).join('')}
+function shrink(file,max=1600,q=.82){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('img')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
+async function addPhotos(set,files){
+ if(!files.length)return;
+ const {key}=PH[set];
+ for(const f of files){
+  const p={tmp:URL.createObjectURL(f)};S[key].push(p);drawPhotos(set);
+  try{const b=await shrink(f);p.id=await API.upload(b,'фото '+todayStr()+'.jpg')}
+  catch(e){const i=S[key].indexOf(p);if(i>=0)S[key].splice(i,1);if(!authFail(e))toast(errMsg(e,'Фото не загрузилось, попробуйте ещё раз'))}
+  URL.revokeObjectURL(p.tmp);delete p.tmp;S.dirty=true;drawPhotos(set);saveDraft();
+ }
+}
+$('#camIn').addEventListener('change',e=>{addPhotos('e',[...e.target.files]);e.target.value=''});
+$('#galIn').addEventListener('change',e=>{addPhotos('e',[...e.target.files]);e.target.value=''});
+$('#vCamIn').addEventListener('change',e=>{addPhotos('v',[...e.target.files]);e.target.value=''});
+$('#vGalIn').addEventListener('change',e=>{addPhotos('v',[...e.target.files]);e.target.value=''});
+
+/* edit */
+function setVal(el,v){if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v??''}
+function fill(d){KEYS.forEach(k=>{const el=$('#f-'+k);if(el){setVal(el,d[k]??'');el.classList.remove('ai')}});$('#f-frozen').checked=!!d.frozen;setChips('e',d.stage||'');$$('#objForm .lb .t').forEach(t=>t.remove());$('#f-voice').value=d.voice||''}
+function collect(){const d={};KEYS.forEach(k=>{const el=$('#f-'+k);if(el)d[k]=el.value.trim()});d.stage=S.stage;d.frozen=$('#f-frozen').checked;return d}
+function draftObj(){return {id:S.id,...collect(),voice:$('#f-voice').value,photos:S.photos.filter(p=>p.id).map(p=>p.id),passport:S.pass.filter(p=>p.id).map(({id,name,type})=>({id,name,type}))}}
+function openEdit(id,restore){
+ const o=id?S.objs.find(x=>x.id===id):null;
+ S.id=o?o.id:(restore?.id||null);
+ const d=restore||o||{city:S.me?.city||'',status:'Новый'};
+ fill(d);
+ S.photos=(d.photos||[]).map(x=>({id:x}));
+ S.pass=(d.passport||[]).map(p=>({...p}));
+ S.aiUsed=false;S.dirty=!!restore;
+ $('#editTitle').textContent=S.id?'Редактирование':'Новый объект';
+ $('#aiStatus').hidden=true;
+ drawPhotos('e');drawPass();show('edit');
+}
+function openNew(){const dr=LS.get('skpb.draft');
+ if(dr&&!dr.id&&(dr.name||dr.photos?.length||dr.address||dr.voice)){openEdit(null,dr);toast('Восстановлен несохранённый черновик')}else openEdit(null)}
+let dtm;
+function saveDraft(){clearTimeout(dtm);dtm=setTimeout(()=>{if(S.view==='edit')LS.set('skpb.draft',draftObj())},400)}
+$('#v-edit').addEventListener('input',e=>{if(e.target.type==='file')return;S.dirty=true;if(e.target.classList.contains('ai')){e.target.classList.remove('ai');e.target.closest('.fld')?.querySelector('.lb .t')?.remove()}if(e.target.id==='f-voice')updAI();saveDraft()});
+$('#v-edit').addEventListener('change',e=>{if(e.target.type!=='file'){S.dirty=true;saveDraft()}});
+
+function updAI(){const b=$('#aiBtn');b.disabled=!S.ai||(!S.pass.length&&!$('#f-voice').value.trim())||!!S.aiCtl;const n=$('#aiNote');n.hidden=S.ai;n.textContent=REMOTE?'ИИ пока не подключён: руководителю нужно добавить ключ в настройках скрипта.':'ИИ заработает после подключения Google Таблицы. Поля можно заполнить вручную.'}
+function drawPass(){
+ $('#passList').innerHTML=S.pass.map((p,i)=>`<div class="file">${p.id||p.done?'':'<span class="spin"></span>'}<span>${esc(p.name||'Паспорт')}</span><button type="button" class="x" data-rmpass="${i}" aria-label="Убрать файл">×</button></div>`).join('');
+ updAI();
+}
+$('#passIn').addEventListener('change',async e=>{
+ const files=[...e.target.files];e.target.value='';
+ for(const f of files){
+  if(/\.doc$/i.test(f.name)){toast('Формат .doc не читается — сохраните как .docx или PDF');continue}
+  if(f.size>30e6){toast('Файл больше 30 МБ — прикрепите только нужные страницы');continue}
+  const p={name:f.name,type:f.type,file:f};S.pass.push(p);drawPass();
+  try{const blob=/^image\//.test(f.type)?await shrink(f,2200,.85):f;p.id=await API.upload(blob,f.name)}
+  catch(x){if(!authFail(x))toast(errMsg(x,'Паспорт не сохранился в базе, но ИИ его прочитает'))}
+  p.done=true;drawPass();S.dirty=true;saveDraft();
+ }
+});
+
+/* dictation */
+let dictEl=null,partialEl=null;
+function micUI(){const on=S.dict?.active?.();$$('.mic').forEach(b=>{const p=!!on&&!!dictEl&&b.dataset.mic===dictEl.id;b.setAttribute('aria-pressed',String(p));const s=b.querySelector('span');if(s)s.textContent=p?'Стоп':'Надиктовать'})}
+function micClick(btn){
+ const d=S.dict;if(!d)return;
+ if(d.active()){d.stop();return}
+ const el=document.getElementById(btn.dataset.mic);if(!el)return;
+ dictEl=el;
+ d.start({language:'ru'}).catch(e=>{const m={not_granted:'Доступ к микрофону не разрешён',unavailable:'Голосовой ввод здесь недоступен — используйте микрофон клавиатуры',rate_limited:'Микрофон занят, попробуйте через минуту',upstream_error:'Микрофон не сработал, попробуйте ещё раз',no_gesture:'Нажмите кнопку ещё раз'}[e?.code];if(m)toast(m);if(e?.code==='unavailable')document.body.classList.remove('has-dict');micUI()});
+ micUI();
+}
+function webDict(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+ let rec=null,want=false,on=false;const h={final(){},partial(){},state(){}};
+ const run=()=>{
+  rec=new SR();rec.lang='ru-RU';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}if(fin.trim())h.final({text:' '+fin.trim()});h.partial({text:part})};
+  rec.onerror=e=>{const r={'not-allowed':'not_granted','service-not-allowed':'not_granted','network':'upstream_error','audio-capture':'unavailable'}[e.error];if(r){want=false;on=false;h.state({state:'idle',reason:r})}};
+  rec.onend=()=>{if(want){try{run();return}catch(x){}}want=false;on=false;h.state({state:'idle'})};
+  rec.start();
+ };
+ return {active:()=>on,
+  start(){want=true;on=true;try{run()}catch(e){want=false;on=false;return Promise.reject(err('unavailable'))}h.state({state:'listening'});return Promise.resolve()},
+  stop(){want=false;try{rec?.stop()}catch(e){}},
+  onFinal(f){h.final=f},onPartial(f){h.partial=f},onState(f){h.state=f}};
+}
+function initDict(d){
+ S.dict=d;if(!d)return;document.body.classList.add('has-dict');
+ d.onFinal(({text})=>{if(!dictEl)return;let t=text;if(!dictEl.value.trim())t=t.replace(/^\s+/,'');dictEl.value+=t;dictEl.dispatchEvent(new Event('input',{bubbles:true}))});
+ d.onPartial(({text})=>{if(!dictEl)return;if(!partialEl){partialEl=document.createElement('div');partialEl.className='partial'}if(partialEl.previousElementSibling!==dictEl)dictEl.after(partialEl);partialEl.textContent=text});
+ d.onState(({state,reason})=>{if(state==='idle'){partialEl?.remove();if(reason==='unavailable'){document.body.classList.remove('has-dict');toast('Голосовой ввод здесь недоступен')}else if(reason==='not_granted')toast('Доступ к микрофону не разрешён');else if(reason==='upstream_error'||reason==='rate_limited')toast('Микрофон не сработал, попробуйте ещё раз')}micUI()});
+}
+
+/* passport + AI */
+const LIB={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',docx:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'};
+const libs={};
+const lib=src=>libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('не загрузилась библиотека, проверьте интернет'))};document.head.append(s)}));
+async function readPass(p,acc){
+ let f=p.file;
+ if(!f&&p.id){try{f=await API.file(p.id)}catch(e){return}}
+ if(!f)return;
+ const name=(p.name||f.name||'').toLowerCase(),type=p.type||f.type||'';
+ if(type==='application/pdf'||name.endsWith('.pdf')){acc.size+=f.size;acc.pdfs.push(await b64(f))}
+ else if(type.startsWith('image/')){if(acc.images.length>=20)return;const b=await shrink(f,2000,.85);acc.size+=b.size;acc.images.push({type:'image/jpeg',data:await b64(b)})}
+ else if(name.endsWith('.docx')||type.includes('wordprocessingml')){await lib(LIB.docx);const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});acc.text+='\n'+(r.value||'')}
+ else acc.text+='\n'+await f.text();
+}
+const AIK={name:'название объекта, как его называют (например «ЖК Северный парк»)',kind:'тип, строго одно из: '+KINDS.join('; '),city:'город',address:'адрес или местоположение',cls:'класс, строго одно из: '+CLASSES.join('; '),stage:'текущая стадия, строго один код: '+STAGES.map(s=>s[0]+' = '+s[1]).join(', '),stageNote:'что сейчас на площадке, коротко',areaTotal:'общая площадь, м², только число',areaLand:'площадь участка, га, только число (если дана в м², раздели на 10000)',floors:'этажность: число или диапазон «9–25»',buildings:'количество корпусов или секций, число',flats:'количество квартир, число',parking:'машино-мест, число',areaLiving:'жилая площадь, м², число',areaCommercial:'коммерческие (нежилые) площади, м², число',developer:'застройщик',general:'генеральный подрядчик',designer:'генпроектировщик или проектная организация',customer:'технический заказчик или инвестор',permit:'разрешение на строительство: номер и дата',cadastral:'кадастровый номер участка',startDate:'начало строительства (например «II кв. 2025»)',endDate:'плановый ввод в эксплуатацию',site:'сайт проекта, полный URL',contactName:'ФИО контактного лица',contactRole:'должность контактного лица',contactPhone:'телефон контактного лица',contactEmail:'email контактного лица',summary:'1–2 предложения для карточки объекта, до 220 символов',description:'описание объекта в 3–6 предложениях: что строится, ключевые характеристики, особенности',nextStep:'следующий шаг по работе с объектом, если сотрудник его назвал',notes:'прочие важные для продаж сведения из рассказа сотрудника'};
+function setAI(msg,busy){const s=$('#aiStatus');s.hidden=!msg;s.innerHTML=(busy?'<span class="spin"></span>':'')+'<span class="m"></span>'+(busy?'<button class="linkb" data-act="aistop" type="button">Остановить</button>':'');s.querySelector('.m').textContent=msg||''}
+async function runAI(){
+ if(!S.ai){toast(REMOTE?'ИИ не настроен: добавьте ключ в настройках скрипта':'ИИ заработает после подключения Google Таблицы');return}
+ const voice=$('#f-voice').value.trim();
+ if(!S.pass.length&&!voice){toast('Прикрепите паспорт или расскажите об объекте');return}
+ const ctl=new AbortController();S.aiCtl=ctl;updAI();
+ try{
+  const acc={text:'',pdfs:[],images:[],size:0};
+  if(S.pass.length){
+   setAI('Читаю паспорт…',true);
+   for(const p of S.pass){await readPass(p,acc);if(ctl.signal.aborted)throw err('cancelled')}
+  }
+  if(ctl.signal.aborted)throw err('cancelled');
+  if(acc.size>24e6){setAI('Паспорт слишком большой (больше 24 МБ). Прикрепите только нужные страницы.');return}
+  let text=acc.text;const files=acc.pdfs.length+acc.images.length;
+  if(!text.trim()&&!files&&!voice){setAI('Не удалось прочитать файл. Попробуйте PDF или фото страниц.');return}
+  text=text.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').slice(0,150000);
+  setAI('ИИ разбирает данные… обычно до минуты',true);
+  const src=[];
+  if(text.trim()||files)src.push('ПАСПОРТ ОБЪЕКТА'+(files?' (файлы паспорта приложены выше)':'')+(text.trim()?':\n"""\n'+text+'\n"""':''));
+  if(voice)src.push('РАССКАЗ СОТРУДНИКА С ПЛОЩАДКИ (расшифровка голоса, возможны ошибки распознавания):\n"""\n'+voice.slice(0,20000)+'\n"""');
+  const prompt=`Ты помощник отдела СКПБ, который ведёт базу строительных объектов. Ниже данные об одном объекте. Извлеки сведения и верни только JSON-объект с такими ключами:\n${Object.entries(AIK).map(([k,v])=>'- '+k+': '+v).join('\n')}\n\nПравила: если данных нет — пустая строка. Ничего не придумывай; summary и description составь только по этим сведениям. Если паспорт и рассказ расходятся, для стадии и того, что на площадке, верь рассказу, для документов и цифр — паспорту. Числа пиши без единиц измерения и без пробелов, дробную часть через точку. Ответ — только JSON.\n\n${src.join('\n\n')}`;
+  const r=await API.ai({prompt,keys:Object.keys(AIK),pdfs:acc.pdfs,images:acc.images},ctl.signal);
+  if(!r||typeof r!=='object')throw {code:'invalid_json'};
+  let n=0;
+  for(const [k,v] of Object.entries(r)){
+   if(v==null||String(v).trim()===''||!(k in AIK))continue;
+   if(k==='stage'){if(stageIdx(String(v))>=0){setChips('e',String(v),true);n++}continue}
+   const el=$('#f-'+k);if(!el)continue;
+   setVal(el,String(v).trim());el.classList.add('ai');
+   const lb=el.closest('.fld')?.querySelector('.lb');
+   if(lb&&!lb.querySelector('.t')){const t=document.createElement('span');t.className='t';t.textContent='ИИ';const m=lb.querySelector('.mic');if(m)m.before(t);else lb.append(t)}
+   n++;
+  }
+  S.aiUsed=n>0;S.dirty=true;saveDraft();
+  setAI(n?`Готово: заполнено ${n} ${pl(n,['поле','поля','полей'])}. Проверьте подсвеченные.`:'В материалах не нашлось данных об объекте.');
+ }catch(e){
+  if(authFail(e))return;
+  const m={cancelled:'Остановлено.',rate_limited:'ИИ сейчас перегружен — попробуйте через минуту.',invalid_json:'ИИ ответил не по формату — нажмите ещё раз.',prompt_too_large:'Паспорт слишком большой — прикрепите только нужные страницы.',refused:'ИИ отказался обрабатывать этот файл.',no_ai:'ИИ не настроен: в настройках скрипта нет ключа.',ai_key:'Ключ ИИ не подошёл — проверьте его в настройках скрипта.',no_credits:'На счёте API Claude закончились средства.',no_backend:'ИИ заработает после подключения Google Таблицы.',timeout:'ИИ не успел ответить — попробуйте ещё раз или прикрепите меньше страниц.',network:'Нет интернета — попробуйте ещё раз.'};
+  setAI(m[e?.code]||('Не получилось: '+(e?.message||'попробуйте ещё раз')));
+ }finally{S.aiCtl=null;updAI()}
+}
+
+/* save object */
+const clean=o=>JSON.parse(JSON.stringify(o));
+async function save(){
+ const d=collect();
+ if(!d.name){toast('Укажите название объекта');$('#f-name').focus();return}
+ if(!d.city){toast('Укажите город');$('#f-city').focus();return}
+ if(S.photos.some(p=>!p.id)){toast('Дождитесь загрузки фото');return}
+ if(S.pass.some(p=>!p.id&&!p.done)){toast('Дождитесь загрузки паспорта');return}
+ const old=S.id?S.objs.find(o=>o.id===S.id):null;
+ if(!old){const dup=S.objs.find(o=>norm(o.city)===norm(d.city)&&(norm(o.name)===norm(d.name)||(d.address&&norm(o.address)===norm(d.address))));
+  if(dup&&!await ask(`Похоже, этот объект уже есть в базе: «${dup.name}», ${dup.address||'адрес не указан'} (внёс ${dup.createdBy||'—'}). Всё равно добавить новый?`,'Добавить'))return}
+ const now=Date.now(),by=S.me.fio,log=[...(old?.log||[])];
+ if(!old)log.push({t:now,by,w:'Объект добавлен'+(d.stage?' · стадия: '+stageName(d.stage):'')});
+ else if((old.stage||'')!==d.stage)log.push({t:now,by,w:'Стадия: '+stageName(old.stage)+' → '+stageName(d.stage)});
+ else log.push({t:now,by,w:'Данные обновлены'});
+ if(S.aiUsed)log.push({t:now,by,w:'Поля заполнены ИИ'});
+ const photos=S.photos.map(p=>p.id);
+ const doc=clean({...d,photos,passport:S.pass.filter(p=>p.id).map(({id,name,type})=>({id,name,type:type||''})),
+  visits:old?old.visits:[{id:rid(),t:now,by,stage:d.stage,note:d.stageNote,photos,first:true}],
+  lastVisitAt:old?old.lastVisitAt:now,
+  createdAt:old?.createdAt||now,createdBy:old?.createdBy||by,updatedAt:now,updatedBy:by,log:log.slice(-60)});
+ const b=$('#saveBtn');b.disabled=true;b.textContent='Сохраняю…';
+ try{const o=await API.put(old?old.id:null,doc);
+  LS.del('skpb.draft');S.dirty=false;upsert(o);
+  toast(old?'Изменения сохранены':'Объект добавлен в базу');openCard(o.id);
+ }catch(e){if(!authFail(e))toast(errMsg(e,'Не удалось сохранить, попробуйте ещё раз')+'. Черновик остался на телефоне.')}
+ finally{b.disabled=false;b.textContent='Сохранить объект'}
+}
+async function leaveEdit(){
+ if(S.dirty&&!await ask('Выйти без сохранения? Черновик останется на этом телефоне.','Выйти','Остаться'))return;
+ if(S.id)openCard(S.id);else{show('list');drawList()}
+}
+
+/* visit */
+function openVisit(id,restore){
+ const o=S.objs.find(x=>x.id===id);if(!o&&!restore)return;
+ S.id=id;
+ $('#visitSub').textContent=o?.name||'';
+ $('#v-date').value=restore?.date||todayStr();$('#v-date').max=todayStr();
+ $('#v-note').value=restore?.note||'';
+ $('#v-cover').checked=restore?restore.cover!==false:true;
+ setChips('v',restore?.stage??(o?.stage||''));
+ S.vphotos=(restore?.photos||[]).map(x=>({id:x}));drawPhotos('v');
+ show('visit');
+}
+const visitDraft=()=>({date:$('#v-date').value,note:$('#v-note').value,stage:S.vstage,cover:$('#v-cover').checked,photos:S.vphotos.filter(p=>p.id).map(p=>p.id)});
+async function saveVisit(){
+ const o=S.objs.find(x=>x.id===S.id);if(!o){toast('Объект не найден');return}
+ if(S.vphotos.some(p=>!p.id)){toast('Дождитесь загрузки фото');return}
+ const note=$('#v-note').value.trim(),date=$('#v-date').value,stage=S.vstage||o.stage||'';
+ const now=Date.now(),by=S.me.fio;
+ const t=date&&date!==todayStr()?new Date(date+'T12:00').getTime():now;
+ const v={id:rid(),t,by,stage,note,photos:S.vphotos.map(p=>p.id)};
+ const visits=[...visitsOf(o),v].sort((a,b)=>(a.t||0)-(b.t||0));
+ const log=[...(o.log||[]),{t:now,by,w:'Визит '+dshort(t)+((o.stage||'')!==stage?' · стадия: '+stageName(o.stage)+' → '+stageName(stage):'')}].slice(-60);
+ const photos=$('#v-cover').checked&&v.photos.length?[v.photos[0],...(o.photos||[]).filter(x=>x!==v.photos[0])]:(o.photos||[]);
+ const patch=clean({visits,lastVisitAt:Math.max(...visits.map(x=>x.t||0)),stage,photos,updatedAt:now,updatedBy:by,log});
+ const b=$('#visitBtn');b.disabled=true;b.textContent='Сохраняю…';
+ try{upsert(await API.put(o.id,patch));
+  toast('Визит сохранён');openCard(o.id);
+ }catch(e){if(!authFail(e))toast(errMsg(e,'Не удалось сохранить визит, попробуйте ещё раз'))}
+ finally{b.disabled=false;b.textContent='Сохранить визит'}
+}
+
+/* card */
+const FIGS=[['areaTotal','м²','общая площадь'],['floors','','этажность'],['flats','','квартир'],['buildings','','корпусов, секций'],['areaLand','га','участок'],['parking','','машино-мест'],['areaCommercial','м²','коммерция'],['endDate','','плановый ввод']];
+function dlist(o,rows){const r=rows.filter(([k])=>val(o[k]));return r.length?`<dl class="dl">${r.map(([k,l,f])=>`<dt>${esc(l)}</dt><dd>${f?f(o[k]):esc(o[k])}</dd>`).join('')}</dl>`:''}
+function timeline(o,exp){
+ const vs=visitsOf(o).slice().reverse().slice(0,exp?4:200);
+ return `<ol class="tl">${vs.map(v=>`<li><div class="h">${esc(dt(v.t))} · ${esc(stageName(v.stage))}</div><div class="m">${v.first?'Первичный выезд · ':''}${esc(v.by||'')}</div>${val(v.note)?`<div style="margin-top:4px">${esc(v.note)}</div>`:''}${!exp&&v.photos?.length?`<div class="ph">${v.photos.map(id=>`<a href="${esc(fileUrl(id))}" target="_blank" rel="noopener" style="background-image:${bg(id,300)}" aria-label="Открыть фото"></a>`).join('')}</div>`:''}</li>`).join('')}</ol>`;
+}
+function cardHTML(o,exp){
+ const si=stageIdx(o.stage),p=o.photos?.[0],lv=lastVisit(o),od=overdue(o);
+ const hero=`<div class="hero"${p?` style="background-image:${bg(p)}"`:''}>${p?'':ico('img')+'<span>Фото пока нет</span>'}${si>=0?`<div class="badge">Этап: ${esc(STAGES[si][1])}</div>`:''}</div>`;
+ const figs=FIGS.filter(f=>val(o[f[0]])).slice(0,6).map(([k,u,l])=>`<div class="fig"><b>${esc(fmt(o[k]))}${u?` <small>${u}</small>`:''}</b><span>${l}</span></div>`).join('');
+ const stg=`<div class="stg"><div class="stgh"><span>Стадия</span><b>${si>=0?esc(STAGES[si][1]):'не указана'}</b>${si>=0?`<em>${si+1} из ${STAGES.length}</em>`:''}</div><div class="track">${STAGES.map((s,i)=>`<i class="${i<si?'on':i===si?'cur':''}"></i>`).join('')}</div><div class="trl"><span>Проект</span><span>Сдан</span></div>${o.frozen?'<p class="r">Стройка приостановлена</p>':''}${val(o.stageNote)?`<p>${esc(o.stageNote)}</p>`:''}<p class="${od&&!exp?'r':'mut'}">Последний визит: ${esc(dt(lv))}${exp?'':' · '+esc(ago(lv))}</p></div>`;
+ const maps='https://yandex.ru/maps/?text='+encodeURIComponent([o.city,o.address].filter(Boolean).join(', '));
+ const addr=[o.city,o.address].filter(val).map(esc).join(', ');
+ const parties=dlist(o,[['developer','Застройщик'],['general','Генподрядчик'],['designer','Проектировщик'],['customer','Техзаказчик, инвестор']]);
+ const docs=dlist(o,[['permit','Разрешение на строительство'],['cadastral','Кадастровый номер'],['startDate','Начало строительства'],['endDate','Плановый ввод'],['cls','Класс'],['areaLiving','Жилая площадь, м²'],['site','Сайт',v=>!exp&&isHttp(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)]]);
+ const contact=dlist(o,[['contactName','Контакт'],['contactRole','Должность'],['contactPhone','Телефон',v=>!exp?`<a href="tel:${esc(String(v).replace(/[^\d+]/g,''))}">${esc(v)}</a>`:esc(v)],['contactEmail','Почта']]);
+ const work=dlist(o,[['status','Статус'],['potential','Потенциал'],['nextStep','Следующий шаг'],['nextDate','Дата шага',v=>esc(dt(new Date(v+'T12:00').getTime()))],['notes','Заметки']]);
+ const more=allPhotos(o).filter(id=>id!==p);
+ const gal=more.length&&exp?`<div class="gal4">${more.slice(0,4).map(id=>`<div style="background-image:${bg(id)}"></div>`).join('')}</div>`:'';
+ return `<article class="card">${exp?'<div class="brand"><img src="logo.png" alt=""><span>Карточка объекта · '+esc(dt(Date.now()))+'</span></div>':''}${hero}<div class="${exp?'cb':'wrap cb'}">
+ <div class="kick">${esc(o.kind||'Объект')}${val(o.cls)&&o.cls!=='Не применимо'?' · '+esc(o.cls):''}</div>
+ <h1>${esc(o.name||'Без названия')}</h1>
+ ${addr?`<p class="addr">${addr}${exp?'':` · <a href="${esc(maps)}" target="_blank" rel="noopener">на карте</a>`}</p>`:''}
+ ${val(o.summary)?`<p class="lead">${esc(o.summary)}</p>`:''}
+ ${stg}
+ ${figs?`<div class="figs">${figs}</div>`:''}
+ ${parties?`<div class="blk"><h3>Участники</h3>${parties}</div>`:''}
+ ${docs?`<div class="blk"><h3>Документы и сроки</h3>${docs}</div>`:''}
+ ${val(o.description)?`<div class="blk"><h3>Описание</h3><p class="desc">${esc(o.description)}</p></div>`:''}
+ <div class="blk"><h3>Хроника визитов</h3>${timeline(o,exp)}</div>
+ ${gal?`<div class="blk"><h3>Фото с площадки</h3>${gal}</div>`:''}
+ ${contact?`<div class="blk"><h3>Контакт на объекте</h3>${contact}</div>`:''}
+ ${work?`<div class="blk"><h3>Работа СКПБ</h3>${work}</div>`:''}
+ <div class="foot">Внёс: ${esc(o.createdBy||'—')}, ${esc(dt(o.createdAt))}${o.updatedAt&&o.updatedAt!==o.createdAt?` · обновил: ${esc(o.updatedBy||'—')}, ${esc(dt(o.updatedAt))}`:''}</div>
+ </div></article>`;
+}
+function openCard(id){S.id=id;show('card');drawCard()}
+function drawCard(){
+ const o=S.objs.find(x=>x.id===S.id);
+ $('#cardTools').hidden=!o;
+ if(!o){$('#cardWrap').innerHTML=`<div class="wrap empty"><p class="mut">${S.ready?'Объект не найден — возможно, его удалили.':'Загружаю объект…'}</p></div>`;return}
+ $('#cardWrap').innerHTML=cardHTML(o,false);
+ const pass=(o.passport||[]).map(p=>`<a class="btn line" href="${esc(fileUrl(p.id))}" target="_blank" rel="noopener">${ico('doc')}${esc(p.name||'Паспорт')}</a>`).join('');
+ const log=(o.log||[]).slice().reverse().map(l=>`<li>${esc(l.w)}<small>${esc(l.by||'')} · ${esc(dtt(l.t))}</small></li>`).join('');
+ $('#cardExtra').innerHTML=`${pass?`<div class="blk"><h3>Документы</h3><div class="links">${pass}</div></div>`:''}${log?`<details class="blk"><summary>История изменений</summary><ol class="log">${log}</ol></details>`:''}<div style="margin-top:20px"><button class="btn danger wide" data-act="del">Удалить объект</button></div>`;
+}
+async function renderCanvas(o){
+ await lib(LIB.h2c);
+ const ids=allPhotos(o).slice(0,5);
+ // фото с Google Диска встраиваем в карточку как data-URL, иначе картинка не сохранится
+ if(REMOTE)await Promise.all(ids.map(async id=>{try{EXP.set(id,await toDataURL(PREV.has(id)?await (await fetch(PREV.get(id))).blob():await API.file(id)))}catch(e){}}));
+ const box=document.createElement('div');box.className='export';box.innerHTML=cardHTML(o,true);document.body.append(box);
+ try{
+  await Promise.all([...ids.map(id=>assetUrl(id)),'logo.png'].map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=u})));
+  if(document.fonts?.ready)await document.fonts.ready;
+  return await window.html2canvas(box,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+ }finally{box.remove();EXP.clear()}
+}
+async function give(blob,name,previewUrl){
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios){try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e?.name==='AbortError')return}}
+ if(ios&&previewUrl){openSheet('<h3>Карточка готова</h3><p class="mut">Нажмите на картинку и удерживайте, чтобы сохранить или переслать.</p><img alt="Карточка объекта"><button class="btn line wide" data-a="x">Закрыть</button>');$('#sheet img').src=previewUrl;$('#sheet').onclick=e=>{if(e.target.closest('[data-a]'))closeSheet()};return}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+ toast('Файл скачан — ищите его в «Загрузках»');
+}
+let busy=false;
+async function exportCard(kind){
+ const o=S.objs.find(x=>x.id===S.id);if(!o||busy)return;busy=true;toast('Готовлю карточку…');
+ try{
+  const c=await renderCanvas(o);const base=fileSafe(o.name)+' — карточка';
+  if(kind==='png'){const b=await new Promise(r=>c.toBlob(r,'image/png'));await give(b,base+'.png',URL.createObjectURL(b))}
+  else{await lib(LIB.jspdf);const {jsPDF}=window.jspdf;const w=210,h=Math.round(210*c.height/c.width);const pdf=new jsPDF({unit:'mm',format:[w,h],orientation:h>w?'p':'l',compress:true});pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,w,h);await give(pdf.output('blob'),base+'.pdf',null)}
+ }catch(e){toast('Не удалось собрать карточку: '+(e?.message||'ошибка'))}
+ finally{busy=false}
+}
+function cardText(o){
+ const L=[],add=(l,v)=>{if(val(v))L.push(l+': '+v)};
+ L.push((o.name||'Объект')+(o.kind?' — '+o.kind:''));
+ L.push([o.city,o.address].filter(val).join(', '));
+ L.push('Стадия: '+stageName(o.stage)+(o.frozen?' (приостановлена)':'')+(val(o.stageNote)?' — '+o.stageNote:''));
+ if(val(o.summary))L.push('',o.summary,'');
+ add('Общая площадь, м²',fmt(o.areaTotal));add('Этажность',o.floors);add('Квартир',fmt(o.flats));add('Корпусов',o.buildings);add('Участок, га',o.areaLand);add('Плановый ввод',o.endDate);
+ add('Застройщик',o.developer);add('Генподрядчик',o.general);add('Проектировщик',o.designer);
+ add('Контакт',[o.contactName,o.contactRole,o.contactPhone].filter(val).join(', '));
+ add('Статус СКПБ',o.status);
+ L.push('','Последний визит: '+dt(lastVisit(o))+' · внёс: '+(o.createdBy||'—'));
+ return L.filter((x,i,a)=>!(x===''&&a[i-1]==='')).join('\n');
+}
+async function copyCard(){const o=S.objs.find(x=>x.id===S.id);if(!o)return;const t=cardText(o);
+ try{await navigator.clipboard.writeText(t);toast('Текст скопирован — вставьте в мессенджер')}
+ catch(e){openSheet('<h3>Текст карточки</h3><textarea class="in" readonly></textarea><button class="btn line wide" data-a="x" style="margin-top:10px">Закрыть</button>');const ta=$('#sheet textarea');ta.value=t;ta.select();$('#sheet').onclick=e=>{if(e.target.closest('[data-a]'))closeSheet()}}}
+async function delCard(){const o=S.objs.find(x=>x.id===S.id);if(!o)return;
+ if(!await ask(`Удалить «${o.name}» из базы вместе с хроникой визитов? Это нельзя отменить.`,'Удалить'))return;
+ try{await API.del(o.id);S.objs=S.objs.filter(x=>x.id!==o.id);toast('Объект удалён');show('list');drawList()}catch(e){if(!authFail(e))toast(errMsg(e,'Не удалось удалить'))}}
+
+/* dashboard */
+function bars(items,cls){const mx=Math.max(1,...items.map(x=>x[1]));return `<div class="bars">${items.filter(x=>x[1]).map(([l,n])=>`<div class="brow ${cls||''}"><span>${esc(l)}</span><span class="tr"><i style="width:${Math.max(3,Math.round(n/mx*100))}%"></i></span><b>${n}</b></div>`).join('')||'<p class="mut sm">Нет данных</p>'}</div>`}
+function staffStats(objs,from){const m=new Map(),g=n=>{n=n||'Без имени';if(!m.has(n))m.set(n,{n,added:0,visits:0,last:0});return m.get(n)};
+ objs.forEach(o=>{if((o.createdAt||0)>=from)g(o.createdBy).added++;visitsOf(o).forEach(v=>{const s=g(v.by);if((v.t||0)>=from&&!v.first)s.visits++;s.last=Math.max(s.last,v.t||0)});const c=g(o.createdBy);c.last=Math.max(c.last,o.createdAt||0)});
+ return [...m.values()].filter(s=>s.added||s.visits).sort((a,b)=>(b.added+b.visits)-(a.added+a.visits)||b.last-a.last)}
+function drawDash(){
+ const cities=[...new Set(S.objs.map(o=>o.city).filter(val))].sort((a,b)=>a.localeCompare(b,'ru'));
+ const sel=$('#dCity');sel.innerHTML='<option value="">Все города</option>'+cities.map(c=>`<option>${esc(c)}</option>`).join('');sel.value=cities.includes(S.dCity)?S.dCity:'';
+ $$('[data-per]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.per===S.dPer)));
+ if(!S.ready&&!S.objs.length){$('#dash').innerHTML='<div class="empty"><div class="spin" style="margin:0 auto"></div></div>';return}
+ const from=S.dPer?Date.now()-S.dPer*DAY:0,perL=S.dPer?` за ${S.dPer} дней`:' за всё время';
+ const objs=S.objs.filter(o=>!sel.value||norm(o.city)===norm(sel.value));
+ const newP=objs.filter(o=>(o.createdAt||0)>=from).length;
+ const visP=objs.reduce((n,o)=>n+visitsOf(o).filter(v=>!v.first&&(v.t||0)>=from).length,0);
+ const due=objs.filter(overdue).sort((a,b)=>lastVisit(a)-lastVisit(b));
+ const staff=staffStats(objs,from);
+ $('#dash').innerHTML=`<div class="kpis">
+  <div class="kpi"><b>${objs.length}</b><span>объектов в базе</span></div>
+  <div class="kpi"><b>${newP}</b><span>новых${perL}</span></div>
+  <div class="kpi"><b>${visP}</b><span>повторных визитов${perL}</span></div>
+  <div class="kpi alert"><b>${due.length}</b><span>без визита ${VISIT_DAYS}+ дней</span></div></div>
+ <div class="dsec"><h3>Сотрудники${esc(perL)}</h3>${staff.length?`<table><thead><tr><th>Сотрудник</th><th class="n">Новых</th><th class="n">Визитов</th><th class="n">Активность</th></tr></thead><tbody>${staff.map(s=>`<tr><td>${esc(s.n)}</td><td class="n">${s.added}</td><td class="n">${s.visits}</td><td class="n">${esc(dshort(s.last))}</td></tr>`).join('')}</tbody></table>`:'<p class="mut sm">За этот период активности не было.</p>'}</div>
+ <div class="dsec"><h3>Стадии строительства</h3>${bars(STAGES.map(([k,l])=>[l,objs.filter(o=>o.stage===k).length]))}</div>
+ <div class="dsec"><h3>Воронка СКПБ</h3>${bars(STATUS.map(s=>[s,objs.filter(o=>o.status===s).length]).concat([['Без статуса',objs.filter(o=>!o.status).length]]),'s')}</div>
+ ${sel.value?'':`<div class="dsec"><h3>Города</h3>${bars(cities.map(c=>[c,objs.filter(o=>o.city===c).length]).sort((a,b)=>b[1]-a[1]))}</div>`}
+ <div class="dsec"><h3>Типы объектов</h3>${bars(KINDS.map(k=>[k,objs.filter(o=>o.kind===k).length]).sort((a,b)=>b[1]-a[1]),'s')}</div>
+ <div class="dsec"><h3>Давно не были</h3>${due.length?due.slice(0,15).map(o=>`<button class="due" data-open="${esc(o.id)}"><div><b>${esc(o.name||'Без названия')}</b><div class="mut sm">${esc([o.city,stageName(o.stage)].filter(val).join(' · '))}</div></div><span>${daysSince(lastVisit(o))} дн.</span></button>`).join(''):'<p class="mut sm">Все объекты посещены вовремя.</p>'}</div>`;
+}
+$('#dCity').addEventListener('change',e=>{S.dCity=e.target.value;drawDash()});
+
+/* excel */
+async function exportXlsx(objs,from,fname){
+ if(!objs.length){toast('Нет объектов для выгрузки');return}
+ toast('Готовлю Excel…');
+ try{
+  await lib(LIB.xlsx);const X=window.XLSX;
+  const rows=objs.map(o=>{const lv=lastVisit(o);return {'Название':o.name||'','Тип':o.kind||'','Класс':o.cls||'','Город':o.city||'','Адрес':o.address||'','Стадия':stageName(o.stage),'Приостановлен':o.frozen?'да':'','Что на площадке':o.stageNote||'','Общая площадь, м²':numv(o.areaTotal),'Участок, га':numv(o.areaLand),'Этажность':numv(o.floors),'Корпусов':numv(o.buildings),'Квартир':numv(o.flats),'Машино-мест':numv(o.parking),'Жилая, м²':numv(o.areaLiving),'Коммерция, м²':numv(o.areaCommercial),'Застройщик':o.developer||'','Генподрядчик':o.general||'','Проектировщик':o.designer||'','Техзаказчик, инвестор':o.customer||'','Разрешение на строительство':o.permit||'','Кадастровый номер':o.cadastral||'','Начало':o.startDate||'','Плановый ввод':o.endDate||'','Сайт':o.site||'','Контакт':o.contactName||'','Должность':o.contactRole||'','Телефон':o.contactPhone||'','Почта':o.contactEmail||'','Коротко':o.summary||'','Описание':o.description||'','Статус СКПБ':o.status||'','Потенциал':o.potential||'','Следующий шаг':o.nextStep||'','Дата шага':o.nextDate?dshort(new Date(o.nextDate+'T12:00').getTime()):'','Заметки':o.notes||'','Визитов':visitsOf(o).length,'Последний визит':dshort(lv),'Дней без визита':daysSince(lv)??'','Фото':allPhotos(o).length,'Внёс':o.createdBy||'','Добавлен':dshort(o.createdAt),'Обновлён':dshort(o.updatedAt)}});
+  const vis=objs.flatMap(o=>visitsOf(o).filter(v=>(v.t||0)>=from).map(v=>({'Дата':dshort(v.t),'Объект':o.name||'','Город':o.city||'','Сотрудник':v.by||'','Вид':v.first?'Первичный':'Повторный','Стадия':stageName(v.stage),'Комментарий':v.note||'','Фото':(v.photos||[]).length,_t:v.t||0}))).sort((a,b)=>b._t-a._t).map(({_t,...r})=>r);
+  const staff=staffStats(objs,from).map(s=>({'Сотрудник':s.n,'Новых объектов':s.added,'Повторных визитов':s.visits,'Последняя активность':dshort(s.last)}));
+  const wb=X.utils.book_new();
+  const add=(data,name)=>{const ws=X.utils.json_to_sheet(data.length?data:[{'Нет данных':''}]);const keys=Object.keys(data[0]||{});ws['!cols']=keys.map(k=>({wch:Math.min(45,Math.max(10,k.length+2,...data.slice(0,200).map(r=>String(r[k]??'').length)))}));X.utils.book_append_sheet(wb,ws,name)};
+  add(rows,'Объекты');add(vis,'Визиты');add(staff,'Сотрудники');
+  const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+  await give(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname,null);
+ }catch(e){toast('Не удалось собрать Excel: '+(e?.message||'ошибка'))}
+}
+
+/* clicks */
+document.addEventListener('click',e=>{
+ const t=e.target;let b;
+ if(b=t.closest('[data-mic]')){e.preventDefault();micClick(b);return}
+ if(b=t.closest('[data-open]')){openCard(b.dataset.open);return}
+ if(b=t.closest('[data-scope]')){S.scope=b.dataset.scope;syncScope();drawList();return}
+ if(b=t.closest('[data-per]')){S.dPer=+b.dataset.per;drawDash();return}
+ if(b=t.closest('[data-st]')){const set=b.dataset.set,cur=set==='v'?S.vstage:S.stage;setChips(set,cur===b.dataset.st?'':b.dataset.st);if(set==='e'){S.dirty=true;saveDraft()}return}
+ if(b=t.closest('[data-cover]')){const set=b.dataset.set,arr=S[PH[set].key],i=+b.dataset.cover;if(i>0&&arr[i]?.id){arr.unshift(...arr.splice(i,1));drawPhotos(set);S.dirty=true;saveDraft()}return}
+ if(b=t.closest('[data-rmphoto]')){const set=b.dataset.set,arr=S[PH[set].key],i=+b.dataset.rmphoto;if(arr[i]?.id){arr.splice(i,1);drawPhotos(set);S.dirty=true;saveDraft()}return}
+ if(b=t.closest('[data-rmpass]')){S.pass.splice(+b.dataset.rmpass,1);drawPass();S.dirty=true;saveDraft();return}
+ if(!(b=t.closest('[data-act]')))return;
+ const a=b.dataset.act;
+ if(a==='new')openNew();
+ else if(a==='profile')openLogin();
+ else if(a==='cancel')leaveEdit();
+ else if(a==='save')save();
+ else if(a==='ai')runAI();
+ else if(a==='aistop')S.aiCtl?.abort();
+ else if(a==='tolist'){show('list');drawList()}
+ else if(a==='todash'){show('dash');drawDash()}
+ else if(a==='tocard')openCard(S.id);
+ else if(a==='edit')openEdit(S.id);
+ else if(a==='visit')openVisit(S.id);
+ else if(a==='saveVisit')saveVisit();
+ else if(a==='png'||a==='pdf')exportCard(a);
+ else if(a==='copy')copyCard();
+ else if(a==='del')delCard();
+ else if(a==='due'){S.fDue=!S.fDue;drawList()}
+ else if(a==='xlsList')exportXlsx(filtered(),0,'Объекты СКПБ — '+(S.scope==='city'?S.me.city:'все города')+' '+todayStr()+'.xlsx');
+ else if(a==='xlsDash'){const c=$('#dCity').value;exportXlsx(S.objs.filter(o=>!c||norm(o.city)===norm(c)),S.dPer?Date.now()-S.dPer*DAY:0,'Сводка СКПБ — '+(c||'все города')+' '+todayStr()+'.xlsx')}
+});
+
+/* data */
+function redraw(){if(S.view==='list')drawList();else if(S.view==='card')drawCard();else if(S.view==='dash')drawDash()}
+let loading=false;
+async function load(){
+ if(loading||!loggedIn())return;loading=true;
+ try{S.objs=await API.list();S.ready=true;S.note=REMOTE?'':DEMO_NOTE;redraw()}
+ catch(e){S.ready=true;if(!authFail(e)){S.note=errMsg(e,'Не удалось загрузить базу')+'. Данные появятся, когда восстановится связь.';redraw()}}
+ finally{loading=false}
+}
+async function connect(){
+ if(S.connected)return load();
+ S.connected=true;
+ if(REMOTE)call('ping').then(j=>{S.ai=!!j.ai;updAI()}).catch(()=>{});
+ else await local.loadFiles();
+ await load();
+ // общая база: подтягиваем изменения коллег раз в минуту и при возврате в приложение
+ setInterval(()=>{if(document.visibilityState==='visible'&&S.view!=='edit'&&S.view!=='visit')load()},60000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.view!=='edit'&&S.view!=='visit')load()});
+}
+initDict(webDict());
+if(!loggedIn())openLogin();
+else{syncScope();show('list');drawList();connect()}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
