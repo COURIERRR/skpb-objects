@@ -94,6 +94,7 @@ const API={
  async del(id){if(REMOTE)await call('del',{id});else local.keep(local.objs().filter(o=>o.id!==id))},
  async upload(blob,name){const id=REMOTE?(await call('upload',{name:name||'file',type:blob.type||'',data:await b64(blob)},180000)).id:await local.upload(blob);if(/^image\//.test(blob.type))PREV.set(id,URL.createObjectURL(blob));return id},
  async file(id){if(!REMOTE){const u=LOCALF.get(id);if(!u)throw err('not_found','Файл не найден');return dataUrlToBlob(u)}const j=await call('file',{id},180000);return b64ToBlob(j.data,j.type)},
+ async extract(id){if(!REMOTE)throw err('no_backend');return (await call('extract',{id},120000)).text||''},
  async ai(payload,signal){if(!REMOTE)throw err('no_backend');return (await call('ai',{...payload,signal},300000)).data}
 };
 const assetUrl=(id,w=1600)=>EXP.get(id)||PREV.get(id)||(REMOTE?'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+w:(LOCALF.get(id)||''));

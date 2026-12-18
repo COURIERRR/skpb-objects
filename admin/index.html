@@ -172,7 +172,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px}
 ol.steps li{margin-bottom:6px}
 
 .modal{position:fixed;inset:0;background:rgba(15,22,45,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
-.mbox{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%}
+.mbox{background:#fff;border-radius:16px;padding:22px;max-width:440px;width:100%;max-height:calc(100vh - 32px);overflow:auto}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-weight:500;z-index:60;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:sp 1s linear infinite;display:inline-block;vertical-align:middle}
@@ -327,7 +327,7 @@ const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l
 const staffNames=()=>[...new Set(A.objs.flatMap(o=>[o.createdBy,...visitsOf(o).map(v=>v.by)]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
 function rObjects(){
  const f=A.f,cities=[...new Set(A.objs.map(o=>o.city).filter(val))].sort((a,b)=>a.localeCompare(b,'ru'));
- $('#secActs').innerHTML=`<button class="btn line" data-act="reload">Обновить</button><button class="btn line" data-act="xls">Excel</button><button class="btn" data-act="new">+ Объект</button>`;
+ $('#secActs').innerHTML=`<button class="btn line" data-act="reload">Обновить</button><button class="btn line" data-act="xls">Скачать Excel</button><button class="btn" data-act="new">+ Объект</button>`;
  $('#sec').innerHTML=`<div class="filters">
   <input class="in q" id="fq" type="search" placeholder="Поиск: название, адрес, застройщик, контакт" value="${esc(f.q)}">
   <select class="in" data-f="city">${opt('','Все города',f.city)}${cities.map(c=>opt(c,c,f.city)).join('')}</select>
@@ -360,7 +360,7 @@ function rVisits(){
  a.sort((x,y)=>(y.t||0)-(x.t||0));
  const cities=[...new Set(A.objs.map(o=>o.city).filter(val))].sort((x,y)=>x.localeCompare(y,'ru'));
  $('#secSub').textContent='Первичные выезды и повторные визиты сотрудников';
- $('#secActs').innerHTML=`<button class="btn line" data-act="reload">Обновить</button><button class="btn" data-act="xls">Excel</button>`;
+ $('#secActs').innerHTML=`<button class="btn line" data-act="reload">Обновить</button><button class="btn" data-act="xls">Скачать Excel</button>`;
  $('#sec').innerHTML=`<div class="filters">
   <select class="in" data-vf="per">${[[7,'За 7 дней'],[30,'За 30 дней'],[90,'За 90 дней'],[0,'За всё время']].map(([v,l])=>opt(String(v),l,String(f.per))).join('')}</select>
   <select class="in" data-vf="staff">${opt('','Все сотрудники',f.staff)}${staffNames().map(s=>opt(s,s,f.staff)).join('')}</select>
@@ -488,7 +488,7 @@ function drawForm(d){
   <div class="grp"><h3>Фото и документы</h3>
    <div class="gal" id="egal">${F.photos.map((id,i)=>`<div class="ph" style="background-image:${bg(id,400)}">${i===0?'<em>Обложка</em>':''}<div class="pa">${i?`<button type="button" data-ep="cover" data-i="${i}">Обложка</button>`:''}<button type="button" data-ep="rm" data-i="${i}" aria-label="Убрать фото">✕</button></div></div>`).join('')}</div>
    <div class="links" style="margin-top:10px">${F.passport.map((p,i)=>`<div class="row"><span class="grow">${esc(p.name||'Документ')}</span><button type="button" class="btn danger sm" data-ed="${i}">Убрать</button></div>`).join('')}</div>
-   <div class="row" style="margin-top:10px"><label class="btn alt" for="ePh">Добавить фото</label><input id="ePh" type="file" accept="image/*" multiple hidden><label class="btn alt" for="eDoc">Прикрепить документ</label><input id="eDoc" type="file" accept=".pdf,.docx,.doc,.xlsx,.txt,image/*" multiple hidden>${F.busy?'<span class="spin"></span> <span class="mut sm">загружаю…</span>':''}</div>
+   <div class="row" style="margin-top:10px"><label class="btn alt" for="ePh">Добавить фото</label><input id="ePh" type="file" accept="image/*" multiple hidden><label class="btn alt" for="eDoc">Прикрепить документ</label><input id="eDoc" type="file" accept=".pdf,.doc,.docx,.rtf,.odt,.txt,.xls,.xlsx,.csv,.ppt,.pptx,image/*" multiple hidden>${F.busy?'<span class="spin"></span> <span class="mut sm">загружаю…</span>':''}</div>
   </div>
  </div>
  <div class="dr-bot"><button class="btn line" data-act="cancelEdit">Отмена</button><button class="btn" data-act="saveEdit" id="saveBtn">Сохранить</button></div>`;
@@ -523,23 +523,57 @@ async function saveEdit(){
 
 /* excel */
 let xlsxP;
-async function exportXlsx(){
- const objs=A.sec==='objects'?filtered():A.objs;
- if(!objs.length){toast('Нет объектов для выгрузки');return}
+const XS={scope:'all',city:'',sheets:{obj:true,vis:true,staff:true,sum:true}};
+function openExport(){
+ if(!A.objs.length){toast(REMOTE?'В базе пока нет объектов — выгружать нечего':'В базе пока нет объектов. Подключите Google Таблицу, чтобы видеть объекты сотрудников');return}
+ const f=A.sec==='objects'?filtered():null,cities=[...new Set(A.objs.map(o=>o.city).filter(val))].sort((x,y)=>x.localeCompare(y,'ru'));
+ if(XS.scope==='filtered'&&!f)XS.scope='all';
+ const radio=(v,l,dis)=>`<label class="chk" style="display:flex"><input type="radio" name="xs" value="${v}"${XS.scope===v?' checked':''}${dis?' disabled':''}> ${l}</label>`;
+ const cb=(k,l)=>`<label class="chk" style="display:flex"><input type="checkbox" data-xs="${k}"${XS.sheets[k]?' checked':''}> ${l}</label>`;
+ $('#mbox').innerHTML=`<h2 style="margin-bottom:14px">Выгрузка в Excel</h2>
+  <div class="lb">Какие объекты</div>
+  ${radio('all','Вся база — '+A.objs.length+' '+pl(A.objs.length,['объект','объекта','объектов']))}
+  ${f&&f.length!==A.objs.length?radio('filtered','Только найденные по фильтрам — '+f.length):''}
+  ${radio('city','Один город')}
+  <select class="in" id="xsCity" style="margin:4px 0 10px"${XS.scope==='city'?'':' hidden'}>${cities.map(c=>`<option${c===XS.city?' selected':''}>${esc(c)}</option>`).join('')}</select>
+  <div class="lb" style="margin-top:10px">Листы в файле</div>
+  ${cb('obj','Объекты — все поля, ссылки на фото и документы')}${cb('vis','Визиты — кто, когда, стадия, комментарий')}${cb('staff','Сотрудники — кто сколько внёс')}${cb('sum','Сводка — по стадиям, статусам, городам')}
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn line" data-m="0">Отмена</button><button class="btn" id="xsGo">Скачать Excel</button></div>`;
+ $('#modal').hidden=false;
+ $('#modal').onclick=e=>{if(e.target.id==='modal'||e.target.closest('[data-m]'))$('#modal').hidden=true};
+ $('#mbox').onchange=e=>{const t=e.target;if(t.name==='xs'){XS.scope=t.value;$('#xsCity').hidden=XS.scope!=='city'}if(t.dataset.xs)XS.sheets[t.dataset.xs]=t.checked;if(t.id==='xsCity')XS.city=t.value};
+ $('#xsGo').onclick=()=>{
+  if(XS.scope==='city')XS.city=$('#xsCity').value;
+  if(!Object.values(XS.sheets).some(Boolean)){toast('Выберите хотя бы один лист');return}
+  const objs=XS.scope==='filtered'&&f?f:XS.scope==='city'?A.objs.filter(o=>o.city===XS.city):A.objs;
+  if(!objs.length){toast('Нет объектов для выгрузки');return}
+  $('#modal').hidden=true;exportXlsx(objs,XS.scope==='city'?XS.city:XS.scope==='filtered'?'выборка':'');
+ };
+}
+async function exportXlsx(objs,label){
  toast('Готовлю Excel…');
  try{
-  xlsxP=xlsxP||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no(new Error('не загрузилась библиотека'))};document.head.append(s)});
+  xlsxP=xlsxP||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no(new Error('не загрузилась библиотека, проверьте интернет'))};document.head.append(s)});
   await xlsxP;const X=window.XLSX;
-  const rows=objs.map(o=>{const lv=lastVisit(o);return {'Название':o.name||'','Тип':o.kind||'','Класс':o.cls||'','Город':o.city||'','Адрес':o.address||'','Стадия':stageName(o.stage),'Приостановлен':o.frozen?'да':'','Что на площадке':o.stageNote||'','Общая площадь, м²':numv(o.areaTotal),'Участок, га':numv(o.areaLand),'Этажность':numv(o.floors),'Корпусов':numv(o.buildings),'Квартир':numv(o.flats),'Машино-мест':numv(o.parking),'Жилая, м²':numv(o.areaLiving),'Коммерция, м²':numv(o.areaCommercial),'Застройщик':o.developer||'','Генподрядчик':o.general||'','Проектировщик':o.designer||'','Техзаказчик, инвестор':o.customer||'','Разрешение':o.permit||'','Кадастровый номер':o.cadastral||'','Начало':o.startDate||'','Плановый ввод':o.endDate||'','Сайт':o.site||'','Контакт':o.contactName||'','Должность':o.contactRole||'','Телефон':o.contactPhone||'','Почта':o.contactEmail||'','Коротко':o.summary||'','Описание':o.description||'','Статус СКПБ':o.status||'','Потенциал':o.potential||'','Следующий шаг':o.nextStep||'','Дата шага':o.nextDate?dshort(new Date(o.nextDate+'T12:00').getTime()):'','Заметки':o.notes||'','Визитов':visitsOf(o).length,'Последний визит':dshort(lv),'Дней без визита':daysSince(lv)??'','Фото':allPhotos(o).length,'Внёс':o.createdBy||'','Добавлен':dshort(o.createdAt),'Изменён':dshort(o.updatedAt),'Кто изменил':o.updatedBy||''}});
+  const rows=objs.map(o=>{const lv=lastVisit(o);return {'Название':o.name||'','Тип':o.kind||'','Класс':o.cls||'','Город':o.city||'','Адрес':o.address||'','Стадия':stageName(o.stage),'Приостановлен':o.frozen?'да':'','Что на площадке':o.stageNote||'','Общая площадь, м²':numv(o.areaTotal),'Участок, га':numv(o.areaLand),'Этажность':numv(o.floors),'Корпусов':numv(o.buildings),'Квартир':numv(o.flats),'Машино-мест':numv(o.parking),'Жилая, м²':numv(o.areaLiving),'Коммерция, м²':numv(o.areaCommercial),'Застройщик':o.developer||'','Генподрядчик':o.general||'','Проектировщик':o.designer||'','Техзаказчик, инвестор':o.customer||'','Разрешение':o.permit||'','Кадастровый номер':o.cadastral||'','Начало':o.startDate||'','Плановый ввод':o.endDate||'','Сайт':o.site||'','Контакт':o.contactName||'','Должность':o.contactRole||'','Телефон':o.contactPhone||'','Почта':o.contactEmail||'','Коротко':o.summary||'','Описание':o.description||'','Статус СКПБ':o.status||'','Потенциал':o.potential||'','Следующий шаг':o.nextStep||'','Дата шага':o.nextDate?dshort(new Date(o.nextDate+'T12:00').getTime()):'','Заметки':o.notes||'','Визитов':visitsOf(o).length,'Последний визит':dshort(lv),'Дней без визита':daysSince(lv)??'','Фото, шт':allPhotos(o).length,'Фото, ссылки':REMOTE?allPhotos(o).map(fileUrl).join('\n'):'','Документы':(o.passport||[]).map(d=>(d.name||'Документ')+(REMOTE?' — '+fileUrl(d.id):'')).join('\n'),'Внёс':o.createdBy||'','Добавлен':dshort(o.createdAt),'Изменён':dshort(o.updatedAt),'Кто изменил':o.updatedBy||''}});
   const vis=objs.flatMap(o=>visitsOf(o).map(v=>({'Дата':dshort(v.t),'Объект':o.name||'','Город':o.city||'','Сотрудник':v.by||'','Вид':v.first?'Первичный':'Повторный','Стадия':stageName(v.stage),'Комментарий':v.note||'','Фото':(v.photos||[]).length,_t:v.t||0}))).sort((a,b)=>b._t-a._t).map(({_t,...r})=>r);
-  const staff=staffStats().map(s=>({'Сотрудник':s.n,'Города':[...s.cities].join(', '),'Объектов внёс':s.all,'Новых за 30 дней':s.added,'Визитов за 30 дней':s.visits,'Последняя активность':dshort(s.last)}));
+  const ids=new Set(objs.map(o=>o.id)),keep=A.objs;A.objs=objs;const staff=staffStats().map(s=>({'Сотрудник':s.n,'Города':[...s.cities].join(', '),'Объектов внёс':s.all,'Новых за 30 дней':s.added,'Визитов за 30 дней':s.visits,'Последняя активность':dshort(s.last)}));A.objs=keep;
+  const cnt=(lab,list)=>list.map(([l,n])=>({'Раздел':lab,'Значение':l,'Объектов':n})).filter(r=>r['Объектов']);
+  const sum=[{'Раздел':'Всего','Значение':'Объектов в выгрузке','Объектов':objs.length},{'Раздел':'Всего','Значение':'Требуют визита ('+VISIT_DAYS+'+ дней)','Объектов':objs.filter(overdue).length},
+   ...cnt('Стадия',STAGES.map(([k,l])=>[l,objs.filter(o=>o.stage===k).length])),
+   ...cnt('Статус СКПБ',STATUS.map(x=>[x,objs.filter(o=>o.status===x).length]).concat([['Без статуса',objs.filter(o=>!o.status).length]])),
+   ...cnt('Город',[...new Set(objs.map(o=>o.city).filter(val))].map(c=>[c,objs.filter(o=>o.city===c).length]).sort((a,b)=>b[1]-a[1])),
+   ...cnt('Тип',KINDS.map(k=>[k,objs.filter(o=>o.kind===k).length]))];
   const wb=X.utils.book_new();
-  const add=(data,name)=>{const ws=X.utils.json_to_sheet(data.length?data:[{'Нет данных':''}]);const keys=Object.keys(data[0]||{});ws['!cols']=keys.map(k=>({wch:Math.min(45,Math.max(10,k.length+2,...data.slice(0,200).map(r=>String(r[k]??'').length)))}));X.utils.book_append_sheet(wb,ws,name)};
-  add(rows,'Объекты');add(vis,'Визиты');add(staff,'Сотрудники');
+  const add=(data,name)=>{const ws=X.utils.json_to_sheet(data.length?data:[{'Нет данных':''}]);const keys=Object.keys(data[0]||{});
+   ws['!cols']=keys.map(k=>({wch:Math.min(50,Math.max(10,k.length+2,...data.slice(0,200).map(r=>Math.max(...String(r[k]??'').split('\n').map(x=>x.length)))))}));
+   if(data.length)ws['!autofilter']={ref:ws['!ref']};
+   X.utils.book_append_sheet(wb,ws,name)};
+  if(XS.sheets.obj)add(rows,'Объекты');if(XS.sheets.vis)add(vis,'Визиты');if(XS.sheets.staff)add(staff,'Сотрудники');if(XS.sheets.sum)add(sum,'Сводка');
   const buf=X.write(wb,{bookType:'xlsx',type:'array'});
   const u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');
-  a.href=u;a.download='База СКПБ '+todayStr()+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-  toast('Excel скачан');
+  a.href=u;a.download='База СКПБ'+(label?' — '+fileSafe(label):'')+' '+todayStr()+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  toast('Excel скачан — ищите его в «Загрузках»');
  }catch(e){toast('Не удалось собрать Excel: '+(e?.message||'ошибка'))}
 }
 
@@ -559,7 +593,7 @@ document.addEventListener('click',e=>{
  const a=b.dataset.act;
  if(a==='logout')logout();
  else if(a==='reload'){toast('Обновляю…');load()}
- else if(a==='xls')exportXlsx();
+ else if(a==='xls')openExport();
  else if(a==='new')startEdit(null);
  else if(a==='reset'){A.f={q:'',city:'',stage:'',status:'',kind:'',staff:'',due:false};rObjects()}
  else if(a==='close')closeDrawer();

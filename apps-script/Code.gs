@@ -44,6 +44,7 @@ function doPost(e) {
       case 'upload': return out_({ ok: true, id: upload_(req) });
       case 'file':   return out_(Object.assign({ ok: true }, file_(req.id)));
       case 'ai':     return out_({ ok: true, data: ai_(req) });
+      case 'extract': return out_({ ok: true, text: extract_(req.id) });
       case 'settings':
         if (!admin) fail_('auth');
         return out_(Object.assign({ ok: true }, settings_()));
@@ -295,6 +296,38 @@ function file_(id) {
   var f = DriveApp.getFileById(id);
   var b = f.getBlob();
   return { name: f.getName(), type: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+}
+
+// Достаёт текст из файла, который браузер прочитать не может: .doc, .rtf, .odt, .ppt, .pptx.
+// Google Диск конвертирует копию в Google Документ или Презентацию, текст выгружается, копия удаляется.
+var CONVERT = {
+  doc: 'application/vnd.google-apps.document', docx: 'application/vnd.google-apps.document',
+  rtf: 'application/vnd.google-apps.document', odt: 'application/vnd.google-apps.document',
+  txt: 'application/vnd.google-apps.document',
+  ppt: 'application/vnd.google-apps.presentation', pptx: 'application/vnd.google-apps.presentation',
+  odp: 'application/vnd.google-apps.presentation'
+};
+
+function extract_(id) {
+  var src = DriveApp.getFileById(id);
+  var ext = (String(src.getName()).match(/\.([a-z0-9]+)$/i) || [])[1];
+  var target = CONVERT[String(ext || '').toLowerCase()];
+  if (!target) fail_('bad_format', 'Этот формат не поддерживается');
+  var auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+  var copy = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/copy', {
+    method: 'post', contentType: 'application/json', headers: auth, muteHttpExceptions: true,
+    payload: JSON.stringify({ name: 'tmp-extract ' + src.getName(), mimeType: target })
+  });
+  if (copy.getResponseCode() >= 300) fail_('convert', 'Google Диск не смог открыть файл: ' + copy.getContentText().slice(0, 200));
+  var tmp = JSON.parse(copy.getContentText()).id;
+  try {
+    var res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tmp + '/export?mimeType=text%2Fplain',
+      { headers: auth, muteHttpExceptions: true });
+    if (res.getResponseCode() >= 300) fail_('convert', 'Не удалось выгрузить текст файла');
+    return res.getContentText('UTF-8');
+  } finally {
+    try { DriveApp.getFileById(tmp).setTrashed(true); } catch (x) {}
+  }
 }
 
 /* ---------- ИИ ---------- */

@@ -64,8 +64,10 @@ select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}
 .chk input{width:22px;height:22px;accent-color:var(--navy)}
-.mic{display:none;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:14px;font-weight:600;cursor:pointer}
-.has-dict .mic{display:inline-flex}
+.mic{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:14px;font-weight:600;cursor:pointer}
+.mic[aria-pressed=true]{background:var(--red,#c0352b);border-color:var(--red,#c0352b);color:#fff}
+.mic[aria-pressed=true] .i{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
 .mic svg.i{width:18px;height:18px}
 .mic[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .partial{color:var(--mut);font-style:italic;font-size:15px;margin-top:6px}
@@ -270,10 +272,10 @@ td.n,th.n{text-align:right}
     <div class="phead" style="padding-top:4px"><h1 id="editTitle">Новый объект</h1></div>
     <div class="aibox">
       <h3>Заполнить с ИИ</h3>
-      <p>Прикрепите паспорт объекта (PDF, Word, фото страниц) или расскажите об объекте своими словами. ИИ заполнит поля, а вы проверите подсвеченные.</p>
+      <p>Прикрепите паспорт объекта в любом виде: PDF, Word, Excel, презентация, скан или фото страниц. Или расскажите об объекте голосом. ИИ заполнит поля, а вы проверите подсвеченные.</p>
       <div class="row">
         <label class="btn alt" for="passIn"><svg class="i"><use href="#i-doc"/></svg>Паспорт объекта</label>
-        <input id="passIn" type="file" accept=".pdf,.docx,.txt,image/*" multiple hidden>
+        <input id="passIn" type="file" accept=".pdf,.doc,.docx,.rtf,.odt,.txt,.xls,.xlsx,.xlsm,.ods,.csv,.ppt,.pptx,.odp,.heic,.heif,image/*,application/pdf" multiple hidden>
       </div>
       <div class="files" id="passList"></div>
       <div class="or">или</div>
@@ -517,7 +519,7 @@ function saveDraft(){clearTimeout(dtm);dtm=setTimeout(()=>{if(S.view==='edit')LS
 $('#v-edit').addEventListener('input',e=>{if(e.target.type==='file')return;S.dirty=true;if(e.target.classList.contains('ai')){e.target.classList.remove('ai');e.target.closest('.fld')?.querySelector('.lb .t')?.remove()}if(e.target.id==='f-voice')updAI();saveDraft()});
 $('#v-edit').addEventListener('change',e=>{if(e.target.type!=='file'){S.dirty=true;saveDraft()}});
 
-function updAI(){const b=$('#aiBtn');b.disabled=!S.ai||(!S.pass.length&&!$('#f-voice').value.trim())||!!S.aiCtl;const n=$('#aiNote');n.hidden=S.ai;n.textContent=REMOTE?'ИИ пока не подключён: руководителю нужно добавить ключ в настройках скрипта.':'ИИ заработает после подключения Google Таблицы. Поля можно заполнить вручную.'}
+function updAI(){const b=$('#aiBtn');b.disabled=!S.ai||(!S.pass.length&&!$('#f-voice').value.trim())||!!S.aiCtl;const n=$('#aiNote');n.hidden=S.ai;n.textContent=REMOTE?'ИИ пока не подключён: руководителю нужно добавить ключ в настройках скрипта.':'ИИ заработает после подключения Google Таблицы и ключа ИИ. Пока поля можно заполнить вручную или надиктовать.'}
 function drawPass(){
  $('#passList').innerHTML=S.pass.map((p,i)=>`<div class="file">${p.id||p.done?'':'<span class="spin"></span>'}<span>${esc(p.name||'Паспорт')}</span><button type="button" class="x" data-rmpass="${i}" aria-label="Убрать файл">×</button></div>`).join('');
  updAI();
@@ -525,61 +527,114 @@ function drawPass(){
 $('#passIn').addEventListener('change',async e=>{
  const files=[...e.target.files];e.target.value='';
  for(const f of files){
-  if(/\.doc$/i.test(f.name)){toast('Формат .doc не читается — сохраните как .docx или PDF');continue}
+  if(!REMOTE&&SERVER_EXT.test(extOf(f.name))){toast('Файлы .'+extOf(f.name)+' ИИ прочитает после подключения базы. Сейчас прикрепите PDF или .docx');continue}
   if(f.size>30e6){toast('Файл больше 30 МБ — прикрепите только нужные страницы');continue}
   const p={name:f.name,type:f.type,file:f};S.pass.push(p);drawPass();
-  try{const blob=/^image\//.test(f.type)?await shrink(f,2200,.85):f;p.id=await API.upload(blob,f.name)}
+  try{let blob=f;if(/^image\//.test(f.type)){try{blob=await shrink(f,2200,.85)}catch(x){}}p.id=await API.upload(blob,f.name)}
   catch(x){if(!authFail(x))toast(errMsg(x,'Паспорт не сохранился в базе, но ИИ его прочитает'))}
   p.done=true;drawPass();S.dirty=true;saveDraft();
  }
 });
 
-/* dictation */
+/* dictation
+   1) распознавание речи браузера (Chrome на Android и компьютере, Safari на iPhone);
+   2) если его нет или оно не сработало — микрофон на клавиатуре телефона, он есть везде. */
 let dictEl=null,partialEl=null;
+const KBD_HINT=/iPhone|iPad|iPod/i.test(navigator.userAgent)
+ ?'Нажмите значок 🎤 на клавиатуре (внизу справа) и говорите'
+ :'Нажмите значок 🎤 на клавиатуре и говорите';
 function micUI(){const on=S.dict?.active?.();$$('.mic').forEach(b=>{const p=!!on&&!!dictEl&&b.dataset.mic===dictEl.id;b.setAttribute('aria-pressed',String(p));const s=b.querySelector('span');if(s)s.textContent=p?'Стоп':'Надиктовать'})}
+function keyboardDict(el){
+ el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}
+ if(el.value.trim()&&!/\s$/.test(el.value))el.value+=' ';
+ toast(KBD_HINT);
+}
 function micClick(btn){
- const d=S.dict;if(!d)return;
- if(d.active()){d.stop();return}
  const el=document.getElementById(btn.dataset.mic);if(!el)return;
+ const d=S.dict;
+ if(d?.active()){d.stop();return}
+ if(!d||LS.get('skpb.kbdict')){keyboardDict(el);return}
  dictEl=el;
- d.start({language:'ru'}).catch(e=>{const m={not_granted:'Доступ к микрофону не разрешён',unavailable:'Голосовой ввод здесь недоступен — используйте микрофон клавиатуры',rate_limited:'Микрофон занят, попробуйте через минуту',upstream_error:'Микрофон не сработал, попробуйте ещё раз',no_gesture:'Нажмите кнопку ещё раз'}[e?.code];if(m)toast(m);if(e?.code==='unavailable')document.body.classList.remove('has-dict');micUI()});
+ d.start().catch(()=>{dictEl=null;keyboardDict(el);micUI()});
  micUI();
 }
 function webDict(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
- let rec=null,want=false,on=false;const h={final(){},partial(){},state(){}};
+ const android=/Android/i.test(navigator.userAgent);
+ let rec=null,want=false,on=false,heard=false,quiet=0,since=0;const h={final(){},partial(){},state(){}};
+ const end=reason=>{want=false;on=false;try{rec?.abort()}catch(e){}h.state({state:'idle',reason})};
  const run=()=>{
-  rec=new SR();rec.lang='ru-RU';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}if(fin.trim())h.final({text:' '+fin.trim()});h.partial({text:part})};
-  rec.onerror=e=>{const r={'not-allowed':'not_granted','service-not-allowed':'not_granted','network':'upstream_error','audio-capture':'unavailable'}[e.error];if(r){want=false;on=false;h.state({state:'idle',reason:r})}};
-  rec.onend=()=>{if(want){try{run();return}catch(x){}}want=false;on=false;h.state({state:'idle'})};
+  rec=new SR();rec.lang='ru-RU';rec.interimResults=true;rec.maxAlternatives=1;
+  // на Android непрерывный режим дублирует фразы, поэтому там слушаем по фразе и перезапускаем
+  rec.continuous=!android;
+  rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}
+   if(fin.trim()||part.trim()){heard=true;quiet=0}
+   if(fin.trim())h.final({text:' '+fin.trim()});h.partial({text:part})};
+  rec.onerror=e=>{
+   if(e.error==='no-speech'){quiet++;return}
+   if(e.error==='aborted')return;
+   if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+    // сразу после нажатия — микрофон запрещён или сервис недоступен (например, в приложении на экране iPhone)
+    if(!heard&&Date.now()-since<4000){end(e.error==='not-allowed'?'not_granted':'unavailable');return}
+    end();return}
+   end(e.error==='network'?'network':e.error==='audio-capture'?'no_mic':'error')};
+  rec.onend=()=>{
+   if(!want){on=false;h.state({state:'idle'});return}
+   if(quiet>=2){end('silence');return}
+   try{run()}catch(x){end()}};
   rec.start();
  };
  return {active:()=>on,
-  start(){want=true;on=true;try{run()}catch(e){want=false;on=false;return Promise.reject(err('unavailable'))}h.state({state:'listening'});return Promise.resolve()},
+  start(){want=true;on=true;heard=false;quiet=0;since=Date.now();try{run()}catch(e){want=false;on=false;return Promise.reject(err('unavailable'))}h.state({state:'listening'});return Promise.resolve()},
   stop(){want=false;try{rec?.stop()}catch(e){}},
   onFinal(f){h.final=f},onPartial(f){h.partial=f},onState(f){h.state=f}};
 }
 function initDict(d){
- S.dict=d;if(!d)return;document.body.classList.add('has-dict');
+ S.dict=d;if(!d)return;
  d.onFinal(({text})=>{if(!dictEl)return;let t=text;if(!dictEl.value.trim())t=t.replace(/^\s+/,'');dictEl.value+=t;dictEl.dispatchEvent(new Event('input',{bubbles:true}))});
- d.onPartial(({text})=>{if(!dictEl)return;if(!partialEl){partialEl=document.createElement('div');partialEl.className='partial'}if(partialEl.previousElementSibling!==dictEl)dictEl.after(partialEl);partialEl.textContent=text});
- d.onState(({state,reason})=>{if(state==='idle'){partialEl?.remove();if(reason==='unavailable'){document.body.classList.remove('has-dict');toast('Голосовой ввод здесь недоступен')}else if(reason==='not_granted')toast('Доступ к микрофону не разрешён');else if(reason==='upstream_error'||reason==='rate_limited')toast('Микрофон не сработал, попробуйте ещё раз')}micUI()});
+ const showPartial=t=>{if(!dictEl)return;if(!partialEl){partialEl=document.createElement('div');partialEl.className='partial'}if(partialEl.previousElementSibling!==dictEl)dictEl.after(partialEl);partialEl.textContent=t};
+ d.onPartial(({text})=>showPartial(text||'Слушаю…'));
+ d.onState(({state,reason})=>{
+  if(state==='listening')showPartial('Слушаю… говорите');
+  if(state==='idle'){partialEl?.remove();const el=dictEl;
+   if(reason==='unavailable'||reason==='not_granted'){
+    if(reason==='unavailable')LS.set('skpb.kbdict',1);
+    if(el){if(reason==='not_granted')toast('Микрофон не разрешён. Разрешите его в настройках браузера или '+KBD_HINT.toLowerCase());else keyboardDict(el)}}
+   else if(reason==='silence')toast('Микрофон выключился: не слышно речи');
+   else if(reason==='network')toast('Для распознавания речи нужен интернет');
+   else if(reason==='no_mic')toast('Микрофон не найден');
+   else if(reason==='error'&&el)keyboardDict(el);
+  }
+  micUI()});
 }
 
 /* passport + AI */
 const LIB={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',docx:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'};
 const libs={};
 const lib=src=>libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('не загрузилась библиотека, проверьте интернет'))};document.head.append(s)}));
+const extOf=n=>((String(n||'').toLowerCase().match(/\.([a-z0-9]+)$/)||[])[1]||'');
+const SERVER_EXT=/^(doc|rtf|odt|ppt|pptx|odp)$/;
 async function readPass(p,acc){
- let f=p.file;
- if(!f&&p.id){try{f=await API.file(p.id)}catch(e){return}}
- if(!f)return;
- const name=(p.name||f.name||'').toLowerCase(),type=p.type||f.type||'';
- if(type==='application/pdf'||name.endsWith('.pdf')){acc.size+=f.size;acc.pdfs.push(await b64(f))}
- else if(type.startsWith('image/')){if(acc.images.length>=20)return;const b=await shrink(f,2000,.85);acc.size+=b.size;acc.images.push({type:'image/jpeg',data:await b64(b)})}
- else if(name.endsWith('.docx')||type.includes('wordprocessingml')){await lib(LIB.docx);const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});acc.text+='\n'+(r.value||'')}
- else acc.text+='\n'+await f.text();
+ let f=p.file;const name=p.name||f?.name||'файл';
+ if(!f&&p.id){try{f=await API.file(p.id)}catch(e){if(e?.code==='auth')throw e;acc.fail.push(name);return}}
+ if(!f){acc.fail.push(name);return}
+ const ext=extOf(name),type=(p.type||f.type||'').toLowerCase();
+ const server=async()=>{if(!p.id)throw err('no_id');const t=await API.extract(p.id);if(!t.trim())throw err('empty');acc.text+='\n\n=== '+name+' ===\n'+t};
+ try{
+  if(type==='application/pdf'||ext==='pdf'){acc.size+=f.size;acc.pdfs.push(await b64(f))}
+  else if(type.startsWith('image/')||/^(jpe?g|png|webp|gif|bmp|heic|heif)$/.test(ext)){
+   if(acc.images.length>=20){acc.skipped++;return}
+   const b=await shrink(f,2000,.85);acc.size+=b.size;acc.images.push({type:'image/jpeg',data:await b64(b)})}
+  else if(ext==='docx'||type.includes('wordprocessingml')){
+   try{await lib(LIB.docx);const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});if(!(r.value||'').trim())throw 0;acc.text+='\n\n=== '+name+' ===\n'+r.value}
+   catch(x){await server()}}
+  else if(/^(xlsx|xlsm|xls|ods|csv)$/.test(ext)||type.includes('spreadsheet')||type.includes('excel')){
+   await lib(LIB.xlsx);const wb=window.XLSX.read(await f.arrayBuffer(),{type:'array'});
+   acc.text+='\n\n=== '+name+' ===\n'+wb.SheetNames.map(n=>'Лист «'+n+'»:\n'+window.XLSX.utils.sheet_to_csv(wb.Sheets[n],{FS:' | ',blankrows:false})).join('\n\n')}
+  else if(SERVER_EXT.test(ext))await server();
+  else if(/^(txt|md|html?|xml|json)$/.test(ext)||type.startsWith('text/'))acc.text+='\n\n=== '+name+' ===\n'+await f.text();
+  else acc.fail.push(name);
+ }catch(e){if(e?.code==='auth')throw e;acc.fail.push(name)}
 }
 const AIK={name:'название объекта, как его называют (например «ЖК Северный парк»)',kind:'тип, строго одно из: '+KINDS.join('; '),city:'город',address:'адрес или местоположение',cls:'класс, строго одно из: '+CLASSES.join('; '),stage:'текущая стадия, строго один код: '+STAGES.map(s=>s[0]+' = '+s[1]).join(', '),stageNote:'что сейчас на площадке, коротко',areaTotal:'общая площадь, м², только число',areaLand:'площадь участка, га, только число (если дана в м², раздели на 10000)',floors:'этажность: число или диапазон «9–25»',buildings:'количество корпусов или секций, число',flats:'количество квартир, число',parking:'машино-мест, число',areaLiving:'жилая площадь, м², число',areaCommercial:'коммерческие (нежилые) площади, м², число',developer:'застройщик',general:'генеральный подрядчик',designer:'генпроектировщик или проектная организация',customer:'технический заказчик или инвестор',permit:'разрешение на строительство: номер и дата',cadastral:'кадастровый номер участка',startDate:'начало строительства (например «II кв. 2025»)',endDate:'плановый ввод в эксплуатацию',site:'сайт проекта, полный URL',contactName:'ФИО контактного лица',contactRole:'должность контактного лица',contactPhone:'телефон контактного лица',contactEmail:'email контактного лица',summary:'1–2 предложения для карточки объекта, до 220 символов',description:'описание объекта в 3–6 предложениях: что строится, ключевые характеристики, особенности',nextStep:'следующий шаг по работе с объектом, если сотрудник его назвал',notes:'прочие важные для продаж сведения из рассказа сотрудника'};
 function setAI(msg,busy){const s=$('#aiStatus');s.hidden=!msg;s.innerHTML=(busy?'<span class="spin"></span>':'')+'<span class="m"></span>'+(busy?'<button class="linkb" data-act="aistop" type="button">Остановить</button>':'');s.querySelector('.m').textContent=msg||''}
@@ -589,7 +644,7 @@ async function runAI(){
  if(!S.pass.length&&!voice){toast('Прикрепите паспорт или расскажите об объекте');return}
  const ctl=new AbortController();S.aiCtl=ctl;updAI();
  try{
-  const acc={text:'',pdfs:[],images:[],size:0};
+  const acc={text:'',pdfs:[],images:[],size:0,fail:[],skipped:0};
   if(S.pass.length){
    setAI('Читаю паспорт…',true);
    for(const p of S.pass){await readPass(p,acc);if(ctl.signal.aborted)throw err('cancelled')}
@@ -597,7 +652,8 @@ async function runAI(){
   if(ctl.signal.aborted)throw err('cancelled');
   if(acc.size>24e6){setAI('Паспорт слишком большой (больше 24 МБ). Прикрепите только нужные страницы.');return}
   let text=acc.text;const files=acc.pdfs.length+acc.images.length;
-  if(!text.trim()&&!files&&!voice){setAI('Не удалось прочитать файл. Попробуйте PDF или фото страниц.');return}
+  if(!text.trim()&&!files&&!voice){setAI('Не удалось прочитать '+(acc.fail.length?'«'+acc.fail.join('», «')+'»':'файл')+'. Сохраните его как PDF или сфотографируйте страницы.');return}
+  const warn=(acc.fail.length?' Не удалось прочитать: «'+acc.fail.join('», «')+'».':'')+(acc.skipped?' Учтены первые 20 фото страниц.':'');
   text=text.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').slice(0,150000);
   setAI('ИИ разбирает данные… обычно до минуты',true);
   const src=[];
@@ -617,7 +673,7 @@ async function runAI(){
    n++;
   }
   S.aiUsed=n>0;S.dirty=true;saveDraft();
-  setAI(n?`Готово: заполнено ${n} ${pl(n,['поле','поля','полей'])}. Проверьте подсвеченные.`:'В материалах не нашлось данных об объекте.');
+  setAI((n?`Готово: заполнено ${n} ${pl(n,['поле','поля','полей'])}. Проверьте подсвеченные.`:'В материалах не нашлось данных об объекте.')+warn);
  }catch(e){
   if(authFail(e))return;
   const m={cancelled:'Остановлено.',rate_limited:'ИИ сейчас перегружен — попробуйте через минуту.',invalid_json:'ИИ ответил не по формату — нажмите ещё раз.',prompt_too_large:'Паспорт слишком большой — прикрепите только нужные страницы.',refused:'ИИ отказался обрабатывать этот файл.',no_ai:'ИИ не настроен: в настройках скрипта нет ключа.',ai_key:'Ключ ИИ не подошёл — проверьте его в настройках скрипта.',no_credits:'На счёте API Claude закончились средства.',no_backend:'ИИ заработает после подключения Google Таблицы.',timeout:'ИИ не успел ответить — попробуйте ещё раз или прикрепите меньше страниц.',network:'Нет интернета — попробуйте ещё раз.'};
